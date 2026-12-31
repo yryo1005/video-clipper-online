@@ -6,8 +6,10 @@ YouTube動画の開始時刻と終了時刻を決め，公式の埋め込みプ�
 
 | ファイル | 役割 |
 |---|---|
-| `clipper.html` | 画面，スタイル，処理のすべて |
-| `vendor/supabase-2.121.0.js` | ログインと通信に使うSupabaseの公式ライブラリ（MITライセンス）．npmの配布物をそのまま置く |
+| `public/` | 公開するファイルだけを置くフォルダ．Cloudflare Pagesはここだけを配信する |
+| `public/index.html` | 画面，スタイル，処理のすべて |
+| `public/_headers` | Cloudflare Pagesが応答に付けるヘッダーの設定 |
+| `public/vendor/supabase-2.121.0.js` | ログインと通信に使うSupabaseの公式ライブラリ（MITライセンス）．npmの配布物をそのまま置く |
 | `start_clipper.py` | 開発用のローカルサーバー．Python標準ライブラリのみを使う |
 | `tests/test_clipper.py` | 代役のプレーヤーを使う自動テスト |
 | `tests/test_login.py` | 代役のSupabaseを使うログインのテスト |
@@ -25,7 +27,7 @@ YouTube動画の開始時刻と終了時刻を決め，公式の埋め込みプ�
 python3 start_clipper.py   # Windowsでは py start_clipper.py
 ```
 
-http://localhost:8321/clipper.html を開く．`clipper.html` を直接開くとYouTubeが再生を拒否する．クリップはURLごとに保存されるため，ポート8321は変えない．
+http://localhost:8321/clipper.html を開く．開発用サーバーは，このURLで `public/index.html` を返す．`index.html` を直接開くとYouTubeが再生を拒否する．クリップはURLごとに保存されるため，ポート8321は変えない．
 
 自動テストは次のように実行する．
 
@@ -65,15 +67,31 @@ uv pip install --python .venv_test/bin/python -r requirements_test.txt
 
 ## ログイン
 
-Googleログインを使う．接続先のURLと公開用のキーは `clipper.html` の `SB_URL` と `SB_KEY` に書く．ログインしなくても，再生やブラウザへの保存は使える．ブラウザのクリップは，ログイン後に一覧のボタンでアカウントへコピーできる．元のデータは残る．ログインの処理は `initAuth()`，`login()`，`logout()`，`drawAccount()` にある．
+Googleログインを使う．接続先のURLと公開用のキーは `public/index.html` の `SB_URL` と `SB_KEY` に書く．ログインしなくても，再生やブラウザへの保存は使える．ブラウザのクリップは，ログイン後に一覧のボタンでアカウントへコピーできる．元のデータは残る．ログインの処理は `initAuth()`，`login()`，`logout()`，`drawAccount()` にある．
 
 | 設定する場所 | 項目 | 値 |
 |---|---|---|
+| Google Cloud | 承認済みのJavaScript生成元 | `http://localhost:8321` と `https://clipper.stargazyguys.com` |
 | Google Cloud | 承認済みのリダイレクトURI | `https://dcbazogpyarmcjchxzpe.supabase.co/auth/v1/callback` |
 | Supabaseの Sign In / Providers | Google | クライアントIDとクライアントシークレット |
-| Supabaseの URL Configuration | Site URLとRedirect URLs | `http://localhost:8321/clipper.html`．公開時に公開先のURLを加える |
+| Supabaseの URL Configuration | Site URL | `https://clipper.stargazyguys.com/` |
+| Supabaseの URL Configuration | Redirect URLs | `https://clipper.stargazyguys.com/` と `http://localhost:8321/clipper.html` |
 
 クライアントシークレットはSupabaseの管理画面だけに入力し，HTMLやGitには入れない．
+
+## 公開
+
+GitHubリポジトリをCloudflare Pagesに連携し，`main` ブランチへのpushで自動的に公開する．
+
+| Cloudflare Pagesの設定 | 値 |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `exit 0` |
+| Build output directory | `public` |
+| Custom domain | `clipper.stargazyguys.com` |
+
+データベースの変更は自動では適用されないため，画面を公開する前に `supabase db push --remote` を実行する．
 
 ## 処理の関係
 
@@ -125,4 +143,4 @@ localStorageのキーは `yt-clipper.v1` である．`loop`，`rate`，`vol` は
 
 ## 管理上の注意
 
-`tokens.json`，仮想環境，動画ファイルはGitに含めない．ブラウザで使うSupabaseのキーは公開用のpublishableだけとし，secretはHTMLにもGitにも入れない．公開先はCloudflare Pagesである．公開時はリポジトリ全体ではなく，公開するファイルだけを入れたフォルダを配信対象にする．
+`tokens.json`，仮想環境，動画ファイルはGitに含めない．ブラウザで使うSupabaseのキーは公開用のpublishableだけとし，secretはHTMLにもGitにも入れない．`public/` に置いたファイルは誰でも見られるため，公開してよいものだけを置く．

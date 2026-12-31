@@ -7,9 +7,16 @@ from pathlib import Path
 
 PORT = 8321  # 変えると、保存済みのクリップが見えなくなる
 URL = f"http://localhost:{PORT}/clipper.html"
+PUBLIC = Path(__file__).resolve().parent / "public"  # 公開するファイルだけを配信する
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        """URLをファイルの場所に直す。引数: str（URLのパス）、戻り値: str。以前からのURLでも同じ画面を開く。"""
+        if path.split("?")[0] == "/clipper.html":
+            path = "/index.html"
+        return super().translate_path(path)
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")  # 差し替えた画面をすぐ反映する
         super().end_headers()
@@ -29,7 +36,7 @@ def main() -> None:
         print("すでに起動しているので、ブラウザだけ開きます:", URL)
         webbrowser.open(URL)
         return
-    handler = functools.partial(Handler, directory=str(Path(__file__).resolve().parent))
+    handler = functools.partial(Handler, directory=str(PUBLIC))
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler) as server:
         print("起動しました:", URL)
         print("終了するには、この画面を閉じるか Ctrl+C を押してください。")

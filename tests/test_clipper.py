@@ -1,7 +1,8 @@
-"""clipper.html の動作を，YouTubeの代役のプレーヤーを使って確かめるテスト．"""
+"""public/index.html の動作を，YouTubeの代役のプレーヤーを使って確かめるテスト．"""
 import functools
 import http.server
 import json
+import sys
 import threading
 from pathlib import Path
 
@@ -9,6 +10,9 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from start_clipper import PUBLIC, Handler  # noqa: E402
+
 KEY = "yt-clipper.v1"
 V1, V2 = "aaaaaaaaaaa", "bbbbbbbbbbb"
 
@@ -37,17 +41,10 @@ window.onYouTubeIframeAPIReady();
 """
 
 
-class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    """ログを出さない配信用ハンドラー．"""
-
-    def log_message(self, *args):
-        """アクセスログを捨てる．引数: 任意，戻り値: None．"""
-
-
 @pytest.fixture(scope="session")
 def base_url():
-    """プロジェクトを空きポートで配信する．戻り値: str（URL）．"""
-    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    """開発用サーバーと同じ設定で，空きポートに配信する．戻り値: str（URL）．"""
+    handler = functools.partial(Handler, directory=str(PUBLIC))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://localhost:{server.server_port}/clipper.html"
@@ -282,3 +279,10 @@ def test_no_horizontal_overflow_on_phone(page):
     page.click(".folder button")
     load(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
+
+
+def test_only_public_files_are_served(page, base_url):
+    """公開用のファイルだけが配信され，設定ファイルなどは見えない．"""
+    root = base_url.rsplit("/", 1)[0]
+    codes = {path: page.request.get(root + path).status for path in ("/", "/clipper.html", "/tokens.json", "/document.md", "/../tokens.json")}
+    assert codes == {"/": 200, "/clipper.html": 200, "/tokens.json": 404, "/document.md": 404, "/../tokens.json": 404}
