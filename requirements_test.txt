@@ -1,0 +1,5 @@
+pytest==9.2.0
+playwright==1.49.1
+ipykernel==7.4.0
+jupyter==1.1.1
+nbconvert==7.18.0

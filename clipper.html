@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>YouTubeクリッパー</title>
+<style>
+:root{color-scheme:dark;--bg:#202124;--panel:#33353a;--field:#2a2c30;--line:#45484f;--ink:#e8e8e8;--mute:#a9adb7;--start:#4caf50;--end:#f44336;--act:#1976d2;--focus:#8ab4f8;--on:#4a6fa5}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif}
+button,input,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:6px 12px}
+input,select{background:var(--field)}
+button{cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--mute)}
+:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.main{background:var(--act);border-color:var(--act);color:#fff;font-weight:700}
+header{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0;white-space:nowrap}
+header form{display:flex;gap:8px;flex:1;max-width:760px}
+header input{flex:1}
+#account{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:14px}
+#who{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:16px 20px;max-width:1600px;margin:auto}
+#screen{position:relative;background:#000;aspect-ratio:16/9;max-height:calc(100vh - 440px);min-height:220px;width:100%}
+#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--mute);padding:20px;background:#000}
+#scale{position:relative;height:18px;margin:8px 10px 0;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+#scale span{position:absolute;transform:translateX(-50%)}
+#scale span:first-child{transform:none}#scale span:last-child{transform:translateX(-100%)}
+#pos{position:relative;height:26px;margin:0 10px;touch-action:none;cursor:pointer}
+#pos::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#3a3a3a}
+#knob{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#9aa0a6}
+#bar{position:relative;height:56px;margin:2px 10px 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bar::before{content:"";position:absolute;left:0;right:0;top:25px;height:6px;border-radius:3px;background:#3a3a3a}
+#sel{position:absolute;top:2px;height:52px;background:#4caf508c}
+.h{position:absolute;top:2px;width:12px;height:52px;margin-left:-6px;border-radius:3px;cursor:ew-resize;touch-action:none}
+#hs{background:var(--start)}#he{background:var(--end)}
+#head{position:absolute;top:2px;width:2px;height:52px;margin-left:-1px;background:#dcdcdc;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#clock{font-variant-numeric:tabular-nums;min-width:11em}
+.edge{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.edge>div{border:1px solid var(--line);border-radius:8px;padding:10px}
+.edge .row:first-child{margin:0}
+.edge b{min-width:2.4em}
+.edge input{width:7.5em;font-variant-numeric:tabular-nums}
+.n button{flex:1;padding:6px 4px;color:#202124;border-color:transparent}
+.n .minus{background:#aedff7}.n .plus{background:#f7b8b8}
+.save label{flex:1 1 220px}.save input{flex:1}
+input[type=range]{min-height:0;width:100px;padding:0;border:0;background:none;accent-color:#9aa0a6}
+#volText{min-width:3em;font-variant-numeric:tabular-nums}
+label{display:inline-flex;gap:6px;align-items:center}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--on)}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+aside h2{font-size:16px;margin:0;flex:1}
+#where{margin:0 0 8px}
+#list>.main{width:100%;white-space:normal;margin-bottom:6px}
+.top button{min-height:32px;padding:2px 10px;font-size:14px}
+#list{background:#26282c;border:1px solid #3a3c42;border-radius:4px;padding:6px;overflow:auto;max-height:calc(100vh - 130px)}
+.item{display:flex;gap:4px;align-items:center;border-radius:4px}
+.item>button{background:none;border-color:transparent}
+.item>button:first-child{flex:1;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.item>.more{padding:4px 10px;color:var(--mute)}
+.item>input{flex:1;margin:4px}
+.folder>button:first-child{display:flex;gap:8px;align-items:center;font-weight:700;padding:6px 4px}
+.folder img{width:80px;height:45px;object-fit:cover;flex:none;background:#000}
+.clip{margin-left:20px}
+.clip.on{background:var(--on)}
+.clip.on>button:first-child{font-weight:700}
+.clip small{display:block;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+.clip.on small,.clip.on .more{color:var(--ink)}
+#menu{position:fixed;z-index:2;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:4px;display:grid;box-shadow:0 6px 24px #0008}
+#menu button{background:none;border-color:transparent;text-align:left}
+#menu button:hover,#menu button:focus-visible{background:var(--on)}
+.hint{color:var(--mute);font-size:14px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2f2f3;color:#1b1c20;padding:10px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px #0008}
+#toast button{background:none;border-color:#777;min-height:32px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);padding:12px}header{flex-wrap:wrap;padding:12px}header form{flex-basis:100%;order:1}#who{max-width:120px}#screen{max-height:none;min-height:0}#list{max-height:none}}
+@media(max-width:600px){#scale span:nth-child(even){display:none}.edge{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>YouTubeクリッパー</h1>
+  <form id="open"><input id="url" aria-label="YouTubeのURL" placeholder="YouTubeのURLを貼り付け" autocomplete="off"><button class="main">読み込む</button></form>
+  <div id="account" hidden><span id="who"></span><button id="login">Googleでログイン</button><button id="logout" hidden>ログアウト</button></div>
+</header>
+<div class="app">
+  <main>
+    <div id="screen"><div id="player"></div><div id="empty">上の欄にYouTubeのURLを貼り付けて「読み込む」を押してください</div></div>
+    <div id="scale" aria-hidden="true"></div>
+    <div id="pos"><div id="knob"></div></div>
+    <div id="bar"><div id="sel"></div><div id="head"></div>
+      <div class="h" id="hs" role="slider" tabindex="0" aria-label="開始位置"></div>
+      <div class="h" id="he" role="slider" tabindex="0" aria-label="終了位置"></div></div>
+    <fieldset id="ctl" disabled style="border:0;margin:0;padding:0">
+      <div class="row">
+        <button id="pp">再生 / 停止</button>
+        <span id="clock">0:00.0 / 0:00.0</span>
+        <label><input type="checkbox" id="loop" checked>範囲をループ</label>
+        <label>速度 <select id="rate"></select></label>
+        <label><span id="volIcon" aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="100" aria-label="音量"><span id="volText"></span></label>
+        <button id="reset">⟲ 範囲を全体に戻す</button>
+      </div>
+      <div class="edge">
+        <div><div class="row"><b style="color:var(--start)">開始</b><input id="ts" aria-label="開始時刻"><button id="setS">今の位置にする (I)</button></div><div class="row n" data-edge="s"></div></div>
+        <div><div class="row"><b style="color:var(--end)">終了</b><input id="te" aria-label="終了時刻"><button id="setE">今の位置にする (O)</button></div><div class="row n" data-edge="e"></div></div>
+      </div>
+      <div class="row save">
+        <label>動画名 <input id="vname" maxlength="300" autocomplete="off"></label>
+        <label>クリップ名 <input id="name" maxlength="200" placeholder="空欄なら自動で番号" autocomplete="off"></label>
+        <button id="over" hidden>上書き保存</button>
+        <button id="save" class="main">クリップを保存</button>
+        <button id="next">この終了位置から次を作る</button>
+      </div>
+    </fieldset>
+    <p class="hint"><kbd>Space</kbd> 再生・停止　<kbd>I</kbd> 開始　<kbd>O</kbd> 終了　<kbd>←</kbd><kbd>→</kbd> 0.1秒移動（<kbd>Shift</kbd>で1秒）<br>緑の範囲バー：左クリックで今の位置を開始に、右クリックで終了にします。両端のつまみはドラッグでも動かせます。</p>
+  </main>
+  <aside>
+    <div class="top"><h2>クリップ</h2><button id="export">書き出し</button><button id="import">読み込み</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <p id="where" class="hint"></p>
+    <div id="list"></div>
+  </aside>
+</div>
+<div id="menu" hidden></div>
+<div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
+<script src="vendor/supabase-2.121.0.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'yt-clipper.v1';
+const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/* ---------- 保存（ブラウザ内：設定と、未ログインのときのクリップ） ---------- */
+const TRASH_DAYS = 30;
+// クリップの del はゴミ箱へ移した日時（ミリ秒）。無ければ通常のクリップ。up はアカウントへコピー済みの印
+let db = { clips: [], loop: true, rate: 1, vol: 50 };
+function readDb() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.clips)) db = { ...db, ...d };
+  } catch { /* 読めないときは空で始める */ }
+}
+function writeDb() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch { toast('ブラウザに保存できませんでした'); return false; }
+}
+
+
+/* ---------- クリップの保存先 ---------- */
+// 'local'：ブラウザ　'loading'：アカウントから読み込み中　'cloud'：アカウント　'error'：アカウントを読めなかった
+let store = 'local', cloud = [], queue = Promise.resolve(), saving = false;
+const TIMEOUT = 15000;
+
+/** 今の保存先にある、ゴミ箱を含む全クリップを返す。 @returns {object[]} クリップの配列 */
+const all = () => store === 'local' ? db.clips : cloud;
+/** ゴミ箱に無いクリップを返す。 @returns {object[]} クリップの配列 */
+const live = () => all().filter(c => !c.del);
+/** IDからクリップを探す。 @param {string|null} id @returns {object|undefined} クリップ */
+const byId = id => all().find(c => c.id === id);
+/** ブラウザに保存するクリップのIDを作る。 @returns {string} ID */
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+/** 保存済みの動画名を返す。 @param {string} v 動画ID @returns {string} 動画名（無ければ空文字） */
+const savedTitle = v => live().find(c => c.v === v)?.title || '';
+
+// 画面で使う項目と、clips表の列の対応。日時はミリ秒とISO形式を変換する
+const COLUMNS = { v: 'video_id', title: 'video_title', name: 'name', s: 'start_sec', e: 'end_sec', at: 'created_at', del: 'deleted_at' };
+/**
+ * クリップの項目を、clips表の列に直す。
+ * @param {object} c クリップ、またはその一部
+ * @returns {object} 列名と値
+ */
+function toRow(c) {
+  const row = {};
+  for (const [key, col] of Object.entries(COLUMNS)) {
+    if (!(key in c)) continue;
+    row[col] = key === 'at' || key === 'del' ? (c[key] ? new Date(c[key]).toISOString() : null) : c[key];
+  }
+  return row;
+}
+/** clips表の1行を、画面で使うクリップに直す。 @param {object} r 行 @returns {object} クリップ */
+function fromRow(r) {
+  const c = { id: r.id, v: r.video_id, title: r.video_title, name: r.name, s: Number(r.start_sec), e: Number(r.end_sec), at: Date.parse(r.created_at) };
+  if (r.deleted_at) c.del = Date.parse(r.deleted_at);
+  return c;
+}
+/** 配列を分ける。 @param {any[]} list @param {number} n 1つの最大数 @returns {any[][]} 分けた配列 */
+const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
+/**
+ * clips表への要求を実行する。失敗したら例外を投げる。
+ * @param {object} query supabase-jsの要求
+ * @returns {Promise<object[]>} 結果の行
+ */
+async function run(query) {
+  const { data, error, status } = await query.abortSignal(AbortSignal.timeout(TIMEOUT));
+  if (error) throw Object.assign(new Error(error.message), { status });
+  return data;
+}
+/**
+ * クリップを変更して保存する。保存できた分だけ画面のデータに反映する。
+ * @param {{add?: object[], ids?: string[], patch?: object, remove?: string[]}} change
+ *   add は追加するクリップ、ids と patch は変更する対象と内容（del: null でゴミ箱から戻す）、remove は完全に削除するID
+ * @returns {Promise<object[]|null>} 追加したクリップ。失敗したら null
+ */
+function commit(change) {
+  const job = queue.then(() => commitNow(change)); // 前の保存が終わってから始める
+  queue = job.catch(() => {});
+  return job;
+}
+/** 順番が来た変更を保存する。引数と戻り値は commit と同じ。 @returns {Promise<object[]|null>} */
+async function commitNow(change) {
+  if (store === 'local') return commitLocal(change);
+  if (store !== 'cloud') { toast('アカウントのクリップを読み込めていないため、保存できません'); return null; }
+  try { return await commitCloud(change, cloud); }
+  catch (e) {
+    toast(e.status === 401 ? '保存できませんでした。ログインし直してください'
+      : e.message === 'changed' ? 'ほかの画面で削除されたクリップがあります。ページを再読み込みしてください'
+      : 'アカウントに保存できませんでした。通信を確認して、もう一度お試しください');
+    return null;
+  }
+}
+/** ブラウザ内のクリップを変更する。引数と戻り値は commit と同じ。 @returns {object[]|null} */
+function commitLocal({ add = [], ids = [], patch = {}, remove = [] }) {
+  const before = db.clips;
+  db.clips = [...before.filter(c => !remove.includes(c.id)).map(c => {
+    if (!ids.includes(c.id)) return c;
+    const next = { ...c, ...patch };
+    if (!next.del) delete next.del;
+    return next;
+  }), ...add];
+  if (writeDb()) return add;
+  db.clips = before;
+  return null;
+}
+/**
+ * アカウントのクリップを変更する。失敗したら例外を投げる。
+ * @param {object} change commit と同じ
+ * @param {object[]} list 反映先のクリップの配列
+ * @returns {Promise<object[]>} 追加したクリップ
+ */
+async function commitCloud({ add = [], ids = [], patch = {}, remove = [] }, list) {
+  const table = () => sb.from('clips'), added = [];
+  for (const part of chunks(add, 500)) {
+    const rows = (await run(table().insert(part.map(toRow)).select())).map(fromRow);
+    list.push(...rows); added.push(...rows);
+  }
+  for (const part of chunks(ids, 100)) {
+    const rows = (await run(table().update(toRow(patch)).in('id', part).select())).map(fromRow);
+    for (const r of rows) list.splice(list.findIndex(c => c.id === r.id), 1, r);
+    if (rows.length !== part.length) throw new Error('changed');
+  }
+  for (const part of chunks(remove, 100)) {
+    await run(table().delete().in('id', part).select('id'));
+    for (const id of part) { const i = list.findIndex(c => c.id === id); if (i >= 0) list.splice(i, 1); }
+  }
+  return added;
+}
+/** 保存期間を過ぎた、ブラウザ内のゴミ箱のクリップを消す。 @returns {void} */
+function purgeTrash() {
+  const limit = Date.now() - TRASH_DAYS * 86400000;
+  const old = db.clips.filter(c => c.del < limit).map(c => c.id);
+  if (old.length) commitLocal({ remove: old });
+}
+/** アカウントの全クリップを読む。期限切れのゴミ箱は先に消す。失敗したら例外を投げる。 @returns {Promise<object[]>} クリップの配列 */
+async function fetchClips() {
+  const limit = new Date(Date.now() - TRASH_DAYS * 86400000).toISOString();
+  await run(sb.from('clips').delete().lt('deleted_at', limit).select('id'));
+  const list = [], size = 500;
+  for (;;) {
+    const rows = await run(sb.from('clips').select().order('created_at').order('id').range(list.length, list.length + size - 1));
+    list.push(...rows.map(fromRow));
+    if (rows.length < size) return list;
+  }
+}
+/** ログインの状態に合わせて保存先を選び、クリップを読み込む。 @returns {Promise<void>} */
+async function openStore() {
+  const owner = user?.id;
+  store = owner ? 'loading' : 'local'; cloud = []; active = null; $('name').value = '';
+  draw(); drawList();
+  if (!owner) return;
+  let list = null;
+  try { list = await fetchClips(); } catch { /* 下で error にする */ }
+  if (user?.id !== owner) return; // 読み込み中にアカウントが変わった
+  store = list ? 'cloud' : 'error'; cloud = list || [];
+  draw(); drawList();
+}
+/** まだアカウントへコピーしていない、ブラウザ内のクリップを返す。 @returns {object[]} クリップの配列 */
+const notCopied = () => db.clips.filter(c => !c.del && !c.up);
+/** ブラウザ内のクリップをアカウントへコピーする。元のデータは残す。 @returns {Promise<void>} */
+async function copyToCloud() {
+  const source = notCopied(), ids = source.map(c => c.id);
+  let clips;
+  try { clips = source.map(checkClip); } catch (e) { return toast(`コピーできませんでした：${e.message}`); }
+  const count = await addClips(clips);
+  if (count) { for (const c of db.clips) if (ids.includes(c.id)) c.up = true; writeDb(); }
+  drawList();
+  if (count) toast(`アカウントへ${countText(count)}`);
+}
+
+/* ---------- 時刻 ---------- */
+const round = t => Math.round(t * 100) / 100;
+function fmt(t, digits = 1) {
+  const u = 10 ** digits, n = Math.round(Math.max(0, t) * u);
+  const total = Math.floor(n / u), h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60;
+  const s = String(total % 60).padStart(2, '0') + '.' + String(n % u).padStart(digits, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+function parseTime(text) {
+  const p = text.normalize('NFKC').trim().split(':');
+  if (p.length > 3 || p.some(x => !/^\d+(\.\d+)?$/.test(x))) return null;
+  return p.reduce((a, x) => a * 60 + Number(x), 0);
+}
+function parseId(text) {
+  text = text.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  let u;
+  try { u = new URL(/^https?:/i.test(text) ? text : 'https://' + text); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.split('/')[1];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com')
+    id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1];
+  return /^[\w-]{11}$/.test(id || '') ? id : null;
+}
+
+/* ---------- 状態 ---------- */
+let player = null, ready = false, waiting = null;
+let vid = null, title = '', dur = 0, start = 0, end = 0, active = null, wanted = null;
+let prev = 0, prevAt = 0, seeking = null;
+
+/* ---------- プレーヤー ---------- */
+let apiPromise = null;
+function loadApi() {
+  return apiPromise ||= new Promise((ok, ng) => {
+    window.onYouTubeIframeAPIReady = ok;
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { apiPromise = null; s.remove(); ng(); };
+    document.head.append(s);
+  });
+}
+async function openVideo(id, clip = null) {
+  if (location.protocol === 'file:') {
+    toast('このファイルを直接開くとYouTubeが再生できません。start_clipper.py から開いてください');
+    return;
+  }
+  active = clip ? clip.id : null;
+  $('name').value = clip ? clip.name : '';
+  if (id === vid && dur) {
+    if (clip) { start = clip.s; end = Math.min(clip.e, dur); } else { start = 0; end = dur; }
+    seek(start); player.playVideo(); draw(); drawList();
+    return;
+  }
+  vid = id; dur = 0; start = end = 0; title = clip ? clip.title : savedTitle(id); wanted = clip; seeking = null; prev = 0;
+  $('empty').hidden = true;
+  draw(); drawList();
+  const at = clip ? clip.s : 0;
+  if (ready) { player.loadVideoById({ videoId: id, startSeconds: at }); return; }
+  waiting = { videoId: id, startSeconds: at };
+  if (player) return;
+  try { await loadApi(); } catch { vid = null; $('empty').hidden = false; toast('YouTubeに接続できませんでした'); return; }
+  if (player) return;
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { playsinline: 1, rel: 0, disablekb: 1, origin: location.origin },
+    events: {
+      onReady() { ready = true; player.setVolume(db.vol); if (waiting) player.loadVideoById(waiting); waiting = null; },
+      onStateChange(e) {
+        if (e.data === YT.PlayerState.PLAYING) player.setPlaybackRate(db.rate);
+        if (e.data === YT.PlayerState.ENDED && dur && db.loop) { seek(start); player.playVideo(); }
+      },
+      onError(e) {
+        toast({ 2: '動画のURLが正しくないようです', 100: 'この動画は削除されたか、非公開です',
+          101: 'この動画は埋め込み再生が禁止されています', 150: 'この動画は埋め込み再生が禁止されています',
+          153: 'start_clipper.py から開き直してください（エラー153）' }[e.data] || `再生できませんでした（エラー${e.data}）`);
+      }
+    }
+  });
+}
+function seek(t) {
+  t = Math.max(0, Math.min(t, dur || t));
+  seeking = { t, until: performance.now() + 1500 };
+  prev = t; prevAt = performance.now();
+  player.seekTo(t, true);
+}
+const now = () => seeking ? seeking.t : (player?.getCurrentTime?.() || 0);
+
+function tick() {
+  if (!ready || !vid) return;
+  if (!dur) {
+    // 切り替え直後は前の動画の長さが返ることがあるので、動画IDを確かめる
+    const info = player.getVideoData?.() || {};
+    const d = player.getDuration() || 0;
+    if (!d || (info.video_id && info.video_id !== vid)) return;
+    dur = d; title = title || info.title || vid;
+    if (wanted) { start = Math.min(wanted.s, d); end = Math.min(wanted.e, d); } else { start = 0; end = d; }
+    wanted = null; prev = player.getCurrentTime() || 0; prevAt = performance.now();
+    draw(); drawList();
+  }
+  const t = player.getCurrentTime() || 0, at = performance.now();
+  if (seeking) {
+    // シーク直後は古い位置が返るので、移動が済むまで待つ
+    if (Math.abs(t - seeking.t) > 0.7 && at < seeking.until) return;
+    seeking = null; prev = t; prevAt = at;
+  }
+  const playing = player.getPlayerState() === YT.PlayerState.PLAYING;
+  const jumped = Math.abs(t - prev) > (at - prevAt) / 1000 * 2 + 1;
+  // 終了位置を再生で通過したときだけ戻す（自分で範囲外へ移動したときは戻さない）
+  const crossed = playing && !jumped && prev < end && t >= end;
+  prev = t; prevAt = at;
+  if (db.loop && crossed) seek(start);
+  drawHead();
+}
+setInterval(tick, 40);
+
+/* ---------- 範囲 ---------- */
+const MIN = 0.1;
+function setStart(t, go = true) {
+  t = round(Math.max(0, Math.min(t, dur - MIN)));
+  start = t;
+  if (end < start + MIN) end = dur;
+  if (go) seek(start);
+  draw();
+}
+function setEnd(t, go = true) {
+  t = Math.min(round(t), dur);
+  if (t < start + MIN) { toast('終了は開始より後にしてください'); draw(); return; }
+  end = t;
+  if (go) seek(Math.max(start, end - 1));
+  draw();
+}
+
+/* ---------- 表示 ---------- */
+const pct = t => dur ? t / dur * 100 + '%' : '0%';
+function drawHead() {
+  $('head').style.left = $('knob').style.left = pct(now());
+  $('clock').textContent = `${fmt(now())} / ${fmt(dur)}`;
+}
+/** 動画の長さを10等分した目盛りを描く。 @returns {void} */
+function drawScale() {
+  if ($('scale').dataset.dur === String(dur)) return;
+  $('scale').dataset.dur = dur;
+  $('scale').replaceChildren(...(dur ? Array.from({ length: 11 }, (_, i) => {
+    const mark = el('span', { textContent: fmt(dur * i / 10) });
+    mark.style.left = i * 10 + '%';
+    return mark;
+  }) : []));
+}
+function draw() {
+  $('ctl').disabled = !dur;
+  if (document.activeElement !== $('vname')) $('vname').value = title;
+  drawScale();
+  $('hs').style.left = $('sel').style.left = pct(start);
+  $('he').style.left = dur ? pct(end) : '100%';
+  $('sel').style.width = pct(end - start);
+  $('ts').value = fmt(start, 2); $('te').value = fmt(end, 2);
+  for (const [id, v] of [['hs', start], ['he', end]]) {
+    $(id).setAttribute('aria-valuemin', 0); $(id).setAttribute('aria-valuemax', dur);
+    $(id).setAttribute('aria-valuenow', v); $(id).setAttribute('aria-valuetext', fmt(v));
+  }
+  $('over').hidden = !active;
+  $('save').textContent = active ? '別のクリップとして保存' : 'クリップを保存';
+  drawHead();
+}
+function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
+
+/* ---------- クリップ一覧 ---------- */
+const opened = new Set(); // 開いているフォルダ（動画ID または 'trash'）
+
+/**
+ * 名前を変えるための入力欄を作る。
+ * @param {string} value 今の名前
+ * @param {number} max 最大の文字数
+ * @param {(name: string) => Promise<void>} onSave 決定したときの処理
+ * @returns {HTMLInputElement} 入力欄
+ */
+function renameInput(value, max, onSave) {
+  const inp = el('input', { value, maxLength: max, ariaLabel: '新しい名前' });
+  let done = false;
+  const finish = async ok => {
+    if (done) return;
+    done = true;
+    const name = inp.value.trim();
+    if (ok && name && name !== value) await onSave(name);
+    draw(); drawList();
+  };
+  inp.onkeydown = e => { if (e.isComposing) return; if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+  return inp;
+}
+/**
+ * 右クリックと「⋯」で同じメニューが開く行を作る。
+ * @param {string} className 行のクラス名
+ * @param {HTMLElement} main 行の本体
+ * @param {[string, () => void][]} items メニューの項目（文言と処理の組）
+ * @returns {HTMLDivElement} 行
+ */
+function menuRow(className, main, items) {
+  const more = el('button', { className: 'more', textContent: '⋯', ariaLabel: 'メニュー' });
+  more.onclick = () => { const r = more.getBoundingClientRect(); openMenu(r.right, r.bottom, items); };
+  const row = el('div', { className: 'item ' + className }, main, more);
+  row.oncontextmenu = e => { e.preventDefault(); openMenu(e.clientX, e.clientY, items); };
+  return row;
+}
+/**
+ * 開閉できるフォルダの見出しを作る。
+ * @param {string} key opened で使う名前
+ * @param {string} label 見出しの文言
+ * @param {[string, () => void][]} items メニューの項目
+ * @param {HTMLElement[]} icons 文言の前に置く要素
+ * @returns {HTMLDivElement} 見出しの行
+ */
+function folderRow(key, label, items, icons = []) {
+  const isOpen = opened.has(key);
+  const head = el('button', { ariaExpanded: String(isOpen) }, isOpen ? '▾' : '▸', ...icons, el('span', { textContent: label }));
+  head.onclick = () => { isOpen ? opened.delete(key) : opened.add(key); drawList(); };
+  return menuRow('folder', head, items);
+}
+/** クリップの範囲を表す文言を作る。 @param {object} c クリップ @returns {string} 文言 */
+const rangeText = c => `${fmt(c.s)} – ${fmt(c.e)}（${(c.e - c.s).toFixed(1)}秒）`;
+/**
+ * クリップ1件の行を作る。
+ * @param {object} c クリップ
+ * @param {string|null} editing 名前を変更中のクリップID
+ * @returns {HTMLDivElement} 行
+ */
+function clipRow(c, editing) {
+  if (c.id === editing) return el('div', { className: 'item clip' }, renameInput(c.name, 200, name => renameClip(c.id, name)));
+  const play = el('button', { onclick: () => openVideo(c.v, c) }, c.name, el('small', { textContent: rangeText(c) }));
+  return menuRow('clip' + (c.id === active ? ' on' : ''), play, [
+    ['✏ 名前を変更', () => drawList(c.id)],
+    ['🗑 ゴミ箱へ移動', () => trashClips([c.id], `「${c.name}」`)]]);
+}
+/**
+ * 動画1本分のフォルダを一覧に加える。
+ * @param {HTMLElement} box 一覧の要素
+ * @param {object[]} clips 同じ動画のクリップ
+ * @param {string|null} editing 名前を変更中のクリップID または 'v:動画ID'
+ * @returns {void}
+ */
+function addFolder(box, clips, editing) {
+  const v = clips[0].v, name = clips[0].title;
+  if (editing === 'v:' + v) box.append(el('div', { className: 'item folder' }, renameInput(name, 300, x => renameVideo(v, x))));
+  else box.append(folderRow(v, `${name} (${clips.length})`, [
+    ['✏ 動画名を変更', () => drawList('v:' + v)],
+    ['🗑 すべてゴミ箱へ移動', () => trashClips(clips.map(c => c.id), `「${name}」の${clips.length}件`)]],
+  [el('img', { src: `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`, alt: '', loading: 'lazy' })]));
+  if (!opened.has(v)) return;
+  box.append(...[...clips].sort((a, b) => a.s - b.s).map(c => clipRow(c, editing)));
+}
+/** ゴミ箱を一覧に加える。 @param {HTMLElement} box 一覧の要素 @returns {void} */
+function addTrash(box) {
+  const clips = all().filter(c => c.del).sort((a, b) => b.del - a.del);
+  if (!clips.length) return;
+  box.append(folderRow('trash', `🗑 ゴミ箱 (${clips.length})`, [
+    ['すべて元に戻す', () => restoreClips(clips.map(c => c.id))],
+    ['ゴミ箱を空にする', () => deleteClips(clips.map(c => c.id), `ゴミ箱の${clips.length}件`)]]));
+  if (!opened.has('trash')) return;
+  for (const c of clips) {
+    const items = [
+      ['元に戻す', () => restoreClips([c.id])],
+      ['この動画のクリップをすべて戻す', () => restoreClips(clips.filter(x => x.v === c.v).map(x => x.id))],
+      ['完全に削除', () => deleteClips([c.id], `「${c.name}」`)]];
+    const main = el('button', {}, c.name, el('small', { textContent: `${c.title}　${rangeText(c)}` }));
+    const row = menuRow('clip', main, items);
+    main.onclick = () => row.querySelector('.more').click();
+    box.append(row);
+  }
+}
+/**
+ * クリップ一覧を描き直す。
+ * @param {string|null} editing 名前を変更中のクリップID または 'v:動画ID'
+ * @returns {void}
+ */
+function drawList(editing = null) {
+  $('list').querySelector('input')?.blur(); // 編集中の名前を先に確定する（描画の途中で確定させない）
+  const box = $('list'), groups = new Map();
+  closeMenu();
+  box.textContent = '';
+  for (const c of live().sort((a, b) => b.at - a.at)) groups.set(c.v, [...(groups.get(c.v) || []), c]);
+  $('where').textContent = store === 'local' ? (sb ? '保存先：このブラウザ（ログインするとアカウントに保存できます）' : '保存先：このブラウザ') : '保存先：アカウント';
+  if (store === 'loading') return box.append(el('p', { className: 'hint', textContent: '読み込み中…' }));
+  if (store === 'error') return box.append(el('p', { className: 'hint', textContent: 'アカウントのクリップを読み込めませんでした。' }), el('button', { textContent: 'もう一度読み込む', onclick: openStore }));
+  const rest = store === 'cloud' ? notCopied().length : 0;
+  if (rest) box.append(el('button', { className: 'main', textContent: `このブラウザの${rest}件をアカウントへコピー`, onclick: copyToCloud }));
+  if (!groups.size) box.append(el('p', { className: 'hint', textContent: '保存したクリップがここに並びます。' }));
+  for (const clips of groups.values()) addFolder(box, clips, editing);
+  addTrash(box);
+  const inp = box.querySelector('input');
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+/* ---------- メニュー ---------- */
+/** メニューを閉じる。 @returns {void} */
+function closeMenu() { $('menu').hidden = true; }
+/**
+ * メニューを画面内に収まる位置へ開く。
+ * @param {number} x 左端の位置（px）
+ * @param {number} y 上端の位置（px）
+ * @param {[string, () => void][]} items 項目（文言と処理の組）
+ * @returns {void}
+ */
+function openMenu(x, y, items) {
+  const box = $('menu');
+  box.replaceChildren(...items.map(([textContent, run]) => el('button', { textContent, onclick: () => { closeMenu(); run(); } })));
+  box.hidden = false;
+  box.style.left = Math.max(4, Math.min(x, innerWidth - box.offsetWidth - 4)) + 'px';
+  box.style.top = Math.max(4, Math.min(y, innerHeight - box.offsetHeight - 4)) + 'px';
+  box.firstChild.focus();
+}
+addEventListener('pointerdown', e => { if (!$('menu').contains(e.target)) closeMenu(); });
+addEventListener('scroll', closeMenu, true);
+addEventListener('resize', closeMenu);
+
+let toastTimer;
+function toast(msg, undo = null) {
+  const box = $('toast'), b = box.querySelector('button');
+  box.querySelector('span').textContent = msg;
+  b.hidden = !undo; b.onclick = () => { box.hidden = true; undo(); };
+  box.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => box.hidden = true, undo ? 10000 : 5000);
+}
+
+/* ---------- クリップ操作 ---------- */
+/** 動画ごとの連番（001、002…）を作る。 @returns {string} クリップ名 */
+function autoName() {
+  const used = all().filter(c => c.v === vid).map(c => Number((c.name.match(/^(?:クリップ )?(\d{1,6})$/) || [])[1] || 0));
+  return String(Math.max(0, ...used) + 1).padStart(3, '0');
+}
+/** 今の終了位置から動画の末尾までを、次の範囲にする。 @returns {void} */
+function nextRange() {
+  start = end; end = dur; active = null; $('name').value = '';
+  seek(start); draw(); drawList();
+}
+/** 今の範囲を新しいクリップとして保存し、次の範囲へ進む。 @returns {Promise<void>} */
+async function saveClip() {
+  if (saving) return; // 連打で同じクリップを作らない
+  saving = true;
+  try { await queue; await saveNow(); } finally { saving = false; }
+}
+/** saveClip の本体。直前の変更（動画名など）が済んでから呼ぶ。 @returns {Promise<void>} */
+async function saveNow() {
+  const old = byId(active);
+  let name = $('name').value.trim();
+  if (!name || (old && name === old.name)) name = autoName();
+  const c = { id: newId(), v: vid, title, name, s: start, e: end, at: Date.now() };
+  const added = await commit({ add: [c] });
+  if (!added) return;
+  opened.add(c.v);
+  toast(`「${name}」を保存しました`);
+  // 保存を待つ間に範囲や動画が変わっていたら、その操作を優先する
+  if (vid !== c.v || start !== c.s || end !== c.e) return drawList();
+  if (end <= dur - 0.5) return nextRange();
+  active = added[0].id; $('name').value = name;
+  draw(); drawList();
+}
+/** 選択中のクリップを今の範囲と名前で上書きする。 @returns {Promise<void>} */
+async function overwrite() {
+  const id = active, name = $('name').value.trim() || byId(id)?.name;
+  if (!name || !await commit({ ids: [id], patch: { name, s: start, e: end } })) return;
+  if (active === id) $('name').value = name;
+  toast(`「${name}」を上書きしました`);
+  drawList();
+}
+/**
+ * クリップの名前を変える。
+ * @param {string} id クリップID
+ * @param {string} name 新しい名前
+ * @returns {Promise<void>}
+ */
+async function renameClip(id, name) {
+  if (await commit({ ids: [id], patch: { name } }) && id === active) $('name').value = name;
+}
+/**
+ * 動画名を変える。同じ動画のクリップすべてに反映する。
+ * @param {string} v 動画ID
+ * @param {string} name 新しい動画名
+ * @returns {Promise<void>}
+ */
+async function renameVideo(v, name) {
+  const ids = all().filter(c => c.v === v).map(c => c.id);
+  if (ids.length && !await commit({ ids, patch: { title: name } })) return;
+  if (v === vid) title = name;
+}
+/**
+ * クリップをゴミ箱へ移す。
+ * @param {string[]} ids クリップIDの配列
+ * @param {string} label 通知に出す対象の名前
+ * @returns {Promise<void>}
+ */
+async function trashClips(ids, label) {
+  const ok = await commit({ ids, patch: { del: Date.now() } });
+  if (ok && ids.includes(active)) active = null;
+  draw(); drawList();
+  if (ok) toast(`${label}をゴミ箱へ移動しました`, () => restoreClips(ids));
+}
+/** クリップをゴミ箱から戻す。 @param {string[]} ids クリップIDの配列 @returns {Promise<void>} */
+async function restoreClips(ids) {
+  const ok = await commit({ ids, patch: { del: null } });
+  drawList();
+  if (ok) toast('元に戻しました');
+}
+/**
+ * 確認してから、クリップを完全に削除する。
+ * @param {string[]} ids クリップIDの配列
+ * @param {string} label 確認に出す対象の名前
+ * @returns {Promise<void>}
+ */
+async function deleteClips(ids, label) {
+  if (!confirm(`${label}を完全に削除しますか？ この操作は元に戻せません。`)) return;
+  const ok = await commit({ remove: ids });
+  drawList();
+  if (ok) toast('完全に削除しました');
+}
+
+/* ---------- 書き出しと読み込み（JSON） ---------- */
+/** ゴミ箱以外のクリップをJSONファイルとして書き出す。 @returns {void} */
+function exportClips() {
+  const clips = live();
+  if (!clips.length) return toast('書き出すクリップがありません');
+  const text = JSON.stringify({ app: 'yt-clipper', version: 1, clips: clips.map(({ up, ...c }) => c) }, null, 2);
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  el('a', { href: url, download: `yt-clips-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`${clips.length}件を書き出しました`);
+}
+/**
+ * 読み込んだ1件を確かめ、保存する形に整える。
+ * @param {any} c ファイル内の1件
+ * @param {number} i 0から始まる順番
+ * @returns {object} クリップ。不正なら例外を投げる
+ */
+function checkClip(c, i) {
+  const ng = what => { throw new Error(`${i + 1}件目の${what}が正しくありません`); };
+  if (!c || typeof c !== 'object') ng('データ');
+  if (typeof c.v !== 'string' || !/^[\w-]{11}$/.test(c.v)) ng('動画ID');
+  if (typeof c.name !== 'string' || !c.name.trim()) ng('クリップ名');
+  if (!Number.isFinite(c.s) || !Number.isFinite(c.e)) ng('時刻');
+  const s = round(c.s), e = round(c.e);
+  if (s < 0 || e <= s || e >= 1e7) ng('時刻');
+  const cut = (text, max) => [...text].slice(0, max).join('');
+  return {
+    id: typeof c.id === 'string' && /^[\w-]{1,64}$/.test(c.id) ? c.id : newId(),
+    v: c.v, title: cut(typeof c.title === 'string' && c.title.trim() || c.v, 300), name: cut(c.name.trim(), 200), s, e,
+    at: Number.isFinite(c.at) && c.at > 0 && c.at < 8.64e15 ? c.at : Date.now()
+  };
+}
+/**
+ * JSONの文字列からクリップを取り出す。1件でも不正なら全体を拒否する。
+ * @param {string} text ファイルの中身
+ * @returns {object[]} クリップの配列。不正なら例外を投げる
+ */
+function parseClips(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('JSONとして読めません'); }
+  if (!Array.isArray(data?.clips)) throw new Error('クリップのデータがありません');
+  if (data.version > 1) throw new Error('新しい形式のため、このバージョンでは読めません');
+  return data.clips.filter(c => !c?.del).map(checkClip);
+}
+/**
+ * クリップを今の保存先へ加える。登録済みは飛ばし、ゴミ箱にあるものは元に戻す。
+ * @param {object[]} clips checkClip で整えたクリップ
+ * @returns {Promise<{added: number, restored: number, skipped: number}|null>} 件数。失敗したら null
+ */
+async function addClips(clips) {
+  const add = [], ids = [];
+  let skipped = 0;
+  for (const c of clips) {
+    const same = [...all(), ...add].filter(x => x.id === c.id || (x.v === c.v && x.name === c.name && round(x.s) === c.s && round(x.e) === c.e));
+    if (same.some(x => !x.del || ids.includes(x.id))) skipped++;
+    else if (same.length) ids.push(same[0].id);
+    else add.push({ ...c, title: savedTitle(c.v) || c.title });
+  }
+  if (add.length && !await commit({ add })) return null;
+  if (ids.length && !await commit({ ids, patch: { del: null } })) return null;
+  return { added: add.length, restored: ids.length, skipped };
+}
+/** 追加した件数を文言にする。 @param {object} count addClips の戻り値 @returns {string} 文言 */
+const countText = count => `${count.added}件を追加しました` + (count.restored ? `、${count.restored}件をゴミ箱から戻しました` : '')
+  + (count.skipped ? `（登録済みの${count.skipped}件は変更していません）` : '');
+/** 選ばれたファイルを読み込む。 @param {File} file JSONファイル @returns {Promise<void>} */
+async function importFile(file) {
+  let clips;
+  try { clips = parseClips(await file.text()); } catch (e) { return toast(`読み込めませんでした：${e.message}`); }
+  const count = await addClips(clips);
+  drawList();
+  if (count) toast(countText(count));
+}
+
+/* ---------- ログイン ---------- */
+// ブラウザに公開してよいキー。secretキーは絶対に書かない
+const SB_URL = 'https://dcbazogpyarmcjchxzpe.supabase.co';
+const SB_KEY = 'sb_publishable_z73uK0zmK_EjAheKjtDXhw_G0960E80';
+let sb = null, user = null;
+
+/** ログインの状態を画面に表示する。 @returns {void} */
+function drawAccount() {
+  $('account').hidden = !sb;
+  $('who').textContent = $('who').title = user?.email || '';
+  $('login').hidden = !!user;
+  $('logout').hidden = !user;
+}
+/** ログインの準備をする。失敗しても、ほかの機能は使えるままにする。 @returns {void} */
+function initAuth() {
+  if (!window.supabase) return;
+  const q = new URLSearchParams(location.search);
+  if (q.has('error')) {
+    history.replaceState(null, '', location.pathname);
+    toast(q.get('error') === 'access_denied' ? 'ログインを中止しました' : 'ログインできませんでした。もう一度お試しください');
+  }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce' } });
+  store = 'loading'; // ログインしているかわかるまで、ブラウザ内へ保存しない
+  sb.auth.onAuthStateChange((event, session) => {
+    const changed = event === 'INITIAL_SESSION' || user?.id !== session?.user?.id;
+    user = session?.user || null;
+    drawAccount();
+    // この通知の中で通信すると止まることがあるので、終わってから読み込む
+    if (changed) setTimeout(openStore);
+  });
+  if (q.has('code')) sb.auth.initialize().then(({ error }) => {
+    if (!error) return;
+    history.replaceState(null, '', location.pathname);
+    toast('ログインできませんでした。もう一度お試しください');
+  });
+}
+/** Googleのログイン画面へ移動する。 @returns {Promise<void>} */
+async function login() {
+  $('login').disabled = true;
+  try {
+    // 使えない状態で移動するとエラー画面に取り残されるので、先に確かめる
+    const r = await fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(String(r.status));
+    if (!(await r.json()).external?.google) return toast('Googleログインがまだ設定されていません');
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } }
+    });
+    if (error) throw error;
+  } catch { toast('ログインのサーバーに接続できませんでした'); }
+  finally { $('login').disabled = false; }
+}
+/** この端末からログアウトする。 @returns {Promise<void>} */
+async function logout() {
+  const { error } = await sb.auth.signOut({ scope: 'local' });
+  toast(error ? 'ログアウトできませんでした。もう一度お試しください' : 'ログアウトしました');
+}
+
+/* ---------- 操作 ---------- */
+$('login').onclick = login;
+$('logout').onclick = logout;
+$('open').onsubmit = e => {
+  e.preventDefault();
+  const id = parseId($('url').value);
+  if (!id) return toast('YouTubeの動画URLを入力してください');
+  $('url').blur(); openVideo(id);
+};
+function toggle() { player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo(); }
+$('pp').onclick = toggle;
+$('setS').onclick = () => setStart(now());
+$('setE').onclick = () => setEnd(now());
+$('reset').onclick = () => { start = 0; end = dur; draw(); };
+$('save').onclick = saveClip;
+$('over').onclick = overwrite;
+$('next').onclick = () => end > dur - 0.5 ? toast('動画の最後まで来ています') : nextRange();
+$('export').onclick = exportClips;
+$('import').onclick = () => $('file').click();
+$('file').onchange = () => { const f = $('file').files[0]; $('file').value = ''; if (f) importFile(f); };
+$('vname').onchange = async () => { const name = $('vname').value.trim(); if (name) await renameVideo(vid, name); $('vname').value = title; drawList(); };
+$('vname').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('vname').blur(); };
+for (const box of document.querySelectorAll('.n')) for (const d of [-1, -0.1, 0.1, 1])
+  box.append(el('button', { className: d > 0 ? 'plus' : 'minus', textContent: (d > 0 ? '+' : '−') + Math.abs(d) + '秒', onclick: () => box.dataset.edge === 's' ? setStart(start + d) : setEnd(end + d) }));
+for (const [id, set] of [['ts', setStart], ['te', setEnd]]) {
+  $(id).onchange = () => { const t = parseTime($(id).value); if (t === null) { toast('時刻は 1:23.4 の形で入力してください'); draw(); } else set(t); };
+  $(id).onkeydown = e => { if (e.key === 'Enter') $(id).blur(); };
+}
+$('rate').append(...RATES.map(r => el('option', { value: r, textContent: r + 'x' })));
+$('rate').onchange = () => { db.rate = Number($('rate').value); player.setPlaybackRate(db.rate); writeDb(); $('rate').blur(); };
+$('loop').onchange = () => { db.loop = $('loop').checked; writeDb(); };
+
+/** 音量の表示をデータに合わせる。 @returns {void} */
+function drawVolume() {
+  $('vol').value = db.vol;
+  $('volText').textContent = db.vol + '%';
+  $('volIcon').textContent = db.vol ? '🔊' : '🔇';
+}
+$('vol').oninput = () => {
+  db.vol = Number($('vol').value);
+  player.setVolume(db.vol);
+  if (db.vol) player.unMute();
+  drawVolume();
+};
+$('vol').onchange = writeDb;
+$('vol').onpointerup = () => $('vol').blur();
+
+/** バー上の位置を時刻に直す。 @param {PointerEvent} e @returns {number} 秒 */
+const barTime = e => { const r = $('bar').getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur; };
+
+// 上のバー：再生位置の移動
+let scrubbing = false;
+$('pos').onpointerdown = e => {
+  if (!dur || e.button) return;
+  scrubbing = true; $('pos').setPointerCapture(e.pointerId);
+  seek(barTime(e)); drawHead();
+};
+$('pos').onpointermove = e => { if (scrubbing) { seek(barTime(e)); drawHead(); } };
+$('pos').onpointerup = $('pos').onpointercancel = () => scrubbing = false;
+
+// 下のバー：左クリックで開始、右クリックで終了を「今の再生位置」にする。つまみはドラッグもできる
+let drag = null;
+$('bar').onpointerdown = e => {
+  if (!dur || e.button || e.ctrlKey) return;
+  drag = { edge: { hs: 's', he: 'e' }[e.target.id], x: e.clientX, moved: false };
+  $('bar').setPointerCapture(e.pointerId);
+};
+$('bar').onpointermove = e => {
+  if (!drag?.edge || (!drag.moved && Math.abs(e.clientX - drag.x) < 4)) return;
+  drag.moved = true;
+  const t = barTime(e);
+  if (drag.edge === 's') start = round(Math.max(0, Math.min(t, end - MIN)));
+  else end = Math.min(dur, round(Math.max(t, start + MIN)));
+  draw();
+};
+$('bar').onpointerup = e => {
+  const d = drag; drag = null;
+  if (!d) return;
+  if (d.moved) return d.edge === 's' ? setStart(start) : setEnd(end);
+  document.activeElement?.blur();
+  // 指では触れただけで範囲が変わらないよう、ボタンとつまみだけで操作する
+  if (e.pointerType !== 'touch') setStart(now());
+};
+$('bar').onpointercancel = () => drag = null;
+$('bar').oncontextmenu = e => { e.preventDefault(); if (dur && !drag) setEnd(now()); };
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeMenu();
+  if (!dur || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target;
+  if (t.matches?.('input:not([type=checkbox]),select')) return;
+  const dir = e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0;
+  if (dir) {
+    const d = dir * (e.shiftKey ? 1 : 0.1);
+    if (t.id === 'hs') setStart(start + d);
+    else if (t.id === 'he') setEnd(end + d);
+    else { player.pauseVideo(); seek(now() + d); drawHead(); }
+  } else if (e.code === 'KeyI' && !e.repeat) setStart(now());
+  else if (e.code === 'KeyO' && !e.repeat) setEnd(now());
+  else if (e.code === 'Space' && !t.matches?.('button,input')) { if (!e.repeat) toggle(); }
+  else return;
+  e.preventDefault();
+});
+// マウスで押したボタンにフォーカスを残さない（次のSpaceで再びボタンが押されるのを防ぐ）
+addEventListener('click', e => { if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); });
+// 映像をクリックした後も、マウスが外へ出ればショートカットが効くようにする
+$('screen').onmouseleave = () => { if (document.activeElement?.tagName === 'IFRAME') document.activeElement.blur(); };
+// 別タブでの変更を反映
+addEventListener('storage', e => { if (e.key === KEY) { readDb(); drawList(); } });
+
+readDb(); purgeTrash(); drawVolume();
+$('loop').checked = db.loop; $('rate').value = db.rate;
+draw(); initAuth(); drawList();
+if (location.protocol === 'file:') $('empty').textContent = 'このファイルを直接開くとYouTubeが再生できません。同じフォルダの start_clipper.py を実行して開いてください。';
+}
+</script>
+</body>
+</html>
