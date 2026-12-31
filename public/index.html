@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>YouTubeクリッパー</title>
+<meta name="description" content="YouTube動画の好きな範囲を指定して繰り返し再生し、クリップとして保存できるサイト">
 <style>
 :root{color-scheme:dark;--bg:#202124;--panel:#33353a;--field:#2a2c30;--line:#45484f;--ink:#e8e8e8;--mute:#a9adb7;--start:#4caf50;--end:#f44336;--act:#1976d2;--focus:#8ab4f8;--on:#4a6fa5}
 *{box-sizing:border-box;min-width:0}
@@ -76,6 +77,8 @@ aside h2{font-size:16px;margin:0;flex:1}
 #menu button:hover,#menu button:focus-visible{background:var(--on)}
 .hint{color:var(--mute);font-size:14px}
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:inherit}
+footer{max-width:1600px;margin:auto;padding:4px 20px 24px;color:var(--mute);font-size:13px}
+footer a{color:var(--focus)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2f2f3;color:#1b1c20;padding:10px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px #0008}
 #toast button{background:none;border-color:#777;min-height:32px}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);padding:12px}header{flex-wrap:wrap;padding:12px}header form{flex-basis:100%;order:1}#who{max-width:120px}#screen{max-height:none;min-height:0}#list{max-height:none}}
@@ -125,6 +128,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:inherit}
     <div id="list"></div>
   </aside>
 </div>
+<footer>YouTubeクリッパーは、YouTube動画の好きな範囲を指定して繰り返し再生し、その範囲をクリップとして保存できるサイトです。動画の再生には YouTube API Services を使っています。本サイトを利用すると、<a href="https://www.youtube.com/t/terms" rel="noopener">YouTube利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したものとみなします。</footer>
 <div id="menu" hidden></div>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
 <script src="vendor/supabase-2.121.0.js"></script>

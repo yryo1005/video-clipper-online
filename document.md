@@ -8,6 +8,7 @@ YouTube動画の開始時刻と終了時刻を決め，公式の埋め込みプ�
 |---|---|
 | `public/` | 公開するファイルだけを置くフォルダ．Cloudflare Pagesはここだけを配信する |
 | `public/index.html` | 画面，スタイル，処理のすべて |
+| `public/privacy.html` | プライバシーポリシー．扱う情報，外部サービス，問い合わせ先を変えたときは，あわせて更新する |
 | `public/_headers` | Cloudflare Pagesが応答に付けるヘッダーの設定 |
 | `public/vendor/supabase-2.121.0.js` | ログインと通信に使うSupabaseの公式ライブラリ（MITライセンス）．npmの配布物をそのまま置く |
 | `start_clipper.py` | 開発用のローカルサーバー．Python標準ライブラリのみを使う |

@@ -286,3 +286,16 @@ def test_only_public_files_are_served(page, base_url):
     root = base_url.rsplit("/", 1)[0]
     codes = {path: page.request.get(root + path).status for path in ("/", "/clipper.html", "/tokens.json", "/document.md", "/../tokens.json")}
     assert codes == {"/": 200, "/clipper.html": 200, "/tokens.json": 404, "/document.md": 404, "/../tokens.json": 404}
+
+
+def test_privacy_policy(page):
+    """トップページからプライバシーポリシーを開いて戻れ，スマートフォンの幅に収まる．"""
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.click("footer >> text=プライバシーポリシー")
+    page.wait_for_selector("h1:has-text('プライバシーポリシー')")
+    text = page.inner_text("body")
+    for word in ("YouTube API Services", "メールアドレス", "Supabase", "Cloudflare", "削除"):
+        assert word in text
+    assert page.evaluate("document.documentElement.scrollWidth") <= 360
+    page.click("text=YouTubeクリッパーに戻る")
+    page.wait_for_selector("#url")
