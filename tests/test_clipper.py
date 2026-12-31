@@ -120,7 +120,7 @@ def test_loop_middle_and_tail(page):
     seed(page, [clip(s=2.0, e=3.0), clip(id="c2", name="x", s=19.0, e=20.0)])
     page.click(".folder button")
     for i, start in ((0, 2), (1, 19)):
-        page.locator(".clip button:first-child").nth(i).click()
+        page.locator(".clip .play").nth(i).click()
         page.wait_for_function("!document.getElementById('ctl').disabled")
         page.wait_for_timeout(300)
         page.evaluate("fake.seeks = []")
@@ -158,7 +158,7 @@ def test_bar_clicks_use_current_time(page):
     load(page)
     pause_at(page, 6)
     box = page.locator("#bar").bounding_box()
-    x, y, w = box["x"], box["y"] + 28, box["width"]
+    x, y, w = box["x"], box["y"] + box["height"] / 2, box["width"]
     page.mouse.click(x + w * 0.8, y)
     assert page.input_value("#ts") == "0:06.00"
     page.wait_for_timeout(300)
@@ -299,3 +299,87 @@ def test_privacy_policy(page):
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
     page.click("text=YouTubeクリッパーに戻る")
     page.wait_for_selector("#url")
+
+
+@pytest.mark.parametrize("width, height", [(1366, 640), (1920, 940), (1000, 700), (375, 700)])
+def test_menu_stays_on_screen(page, width, height):
+    """メニューを続けて開いても，項目の文字まで画面内に収まる．"""
+    page.set_viewport_size({"width": width, "height": height})
+    clips = [clip(id=f"c{i}", name=str(i), s=i, e=i + 1) for i in range(30)]
+    seed(page, clips + [clip(id="t", **{"del": page.evaluate("Date.now()")})])
+    page.click("text=ゴミ箱 (1)")
+    page.click(".folder button >> nth=0")
+    for target in (".clip .more >> nth=0", ".folder .more >> nth=0", ".folder .more >> nth=0", ".clip .more >> nth=20", ".clip .more >> nth=-1"):
+        page.locator(target).scroll_into_view_if_needed()
+        page.wait_for_timeout(100)
+        page.click(target)
+        box = page.evaluate("""() => { const m = document.getElementById('menu'), r = m.getBoundingClientRect(); return {
+            open: !m.hidden, inside: r.left >= 0 && r.top >= 0 && r.right <= document.documentElement.clientWidth && r.bottom <= innerHeight,
+            text: [...m.children].every(c => c.scrollWidth <= c.clientWidth && c.getBoundingClientRect().right <= r.right) }; }""")
+        assert box == {"open": True, "inside": True, "text": True}, target
+        page.keyboard.press("Escape")
+
+
+@pytest.mark.parametrize("width, height", [(1280, 600), (1366, 640), (1920, 940), (1000, 700)])
+def test_desktop_needs_no_scroll(page, width, height):
+    """PCの画面では，クリップが多くても，ページをスクロールせずに操作できる．"""
+    page.set_viewport_size({"width": width, "height": height})
+    seed(page, [clip(id=f"c{i}", name=str(i), s=i / 10, e=5) for i in range(40)])
+    page.click(".folder button")
+    page.click(".clip button >> nth=0")  # 「上書き保存」も出ている状態
+    page.wait_for_function("!document.getElementById('ctl').disabled")
+    assert page.evaluate("document.getElementById('save').getBoundingClientRect().bottom") <= height
+    assert page.evaluate("document.documentElement.scrollHeight") <= height
+    assert page.evaluate("(() => { const l = document.getElementById('list'); return l.scrollHeight > l.clientHeight; })()")
+    assert page.locator("#screen").bounding_box()["height"] >= 200
+
+
+@pytest.mark.parametrize("width, height", [(360, 740), (950, 700), (1160, 700), (1280, 600), (1920, 940)])
+def test_edges_are_single_rows(page, width, height):
+    """開始と終了の操作がそれぞれ横一列に並び，文字が欠けず，ボタンが今の位置を使う．"""
+    page.set_viewport_size({"width": width, "height": height})
+    load(page)
+    page.fill("#ts", "1:02:03.45")
+    result = page.evaluate("""() => [...document.querySelectorAll('.edge > div')].map(row => {
+        const kids = [...row.children], r = row.getBoundingClientRect();
+        const mid = kids.map(k => { const b = k.getBoundingClientRect(); return Math.round(b.top + b.height / 2); });
+        return { count: kids.length, line: new Set(mid).size === 1, inside: kids.at(-1).getBoundingClientRect().right <= r.right,
+          full: kids.every(k => k.scrollWidth <= k.clientWidth) }; })""")
+    assert result == [{"count": 6, "line": True, "inside": True, "full": True}] * 2
+    page.fill("#ts", "0")
+    page.press("#ts", "Enter")
+    page.wait_for_timeout(300)
+    pause_at(page, 6)
+    page.click("#setS")
+    page.wait_for_timeout(300)
+    pause_at(page, 12)
+    page.click("#setE")
+    assert (page.input_value("#ts"), page.input_value("#te")) == ("0:06.00", "0:12.00")
+
+
+@pytest.mark.parametrize("width, height", [(360, 640), (1000, 700), (1920, 940)])
+def test_help(page, width, height):
+    """使い方を開閉でき，開いている間は動画を操作せず，画面内に収まる．"""
+    page.set_viewport_size({"width": width, "height": height})
+    load(page)
+    page.wait_for_selector("#login:not([hidden])")
+    a, b = page.locator("#helpOpen").bounding_box(), page.locator("#account").bounding_box()
+    assert a["x"] + a["width"] <= b["x"] and abs(a["y"] + a["height"] / 2 - b["y"] - b["height"] / 2) < 2
+    start = page.input_value("#te")
+    page.click("#helpOpen")
+    box = page.locator("#help").bounding_box()
+    assert box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= height
+    assert page.evaluate("document.getElementById('help').scrollWidth <= document.getElementById('help').clientWidth")
+    page.keyboard.press("o")
+    assert page.input_value("#te") == start
+    page.keyboard.press("Escape")
+    assert not page.is_visible("#help")
+    page.click("#helpOpen")
+    page.click("#helpClose")
+    assert not page.is_visible("#help")
+    page.click("#helpOpen")
+    page.mouse.click(3, 3)
+    assert not page.is_visible("#help")
+    page.keyboard.press("o")
+    assert page.input_value("#te") != start
+    assert page.evaluate("document.documentElement.scrollWidth") <= width

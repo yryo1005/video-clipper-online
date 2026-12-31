@@ -103,3 +103,5 @@ def test_phone_width(page, server):
     page.click("#login")
     page.wait_for_selector("#logout:not([hidden])")
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
+    a, b = page.locator("#helpOpen").bounding_box(), page.locator("#who").bounding_box()
+    assert a["x"] + a["width"] <= b["x"] and b["y"] < a["y"] + a["height"]  # 使い方はメールアドレスの左

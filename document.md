@@ -13,6 +13,7 @@ YouTube動画の開始時刻と終了時刻を決め，公式の埋め込みプ�
 | `public/vendor/supabase-2.121.0.js` | ログインと通信に使うSupabaseの公式ライブラリ（MITライセンス）．npmの配布物をそのまま置く |
 | `start_clipper.py` | 開発用のローカルサーバー．Python標準ライブラリのみを使う |
 | `tests/test_clipper.py` | 代役のプレーヤーを使う自動テスト |
+| `tests/test_list.py` | 検索と連続再生のテスト |
 | `tests/test_login.py` | 代役のSupabaseを使うログインのテスト |
 | `tests/test_cloud.py` | 画面とローカルのSupabaseをつなぐ保存のテスト．起動していなければ飛ばす |
 | `tests/test_database.py` | ローカルのSupabaseを使う権限のテスト．起動していなければ飛ばす |
@@ -68,7 +69,7 @@ uv pip install --python .venv_test/bin/python -r requirements_test.txt
 
 ## ログイン
 
-Googleログインを使う．接続先のURLと公開用のキーは `public/index.html` の `SB_URL` と `SB_KEY` に書く．ログインしなくても，再生やブラウザへの保存は使える．ブラウザのクリップは，ログイン後に一覧のボタンでアカウントへコピーできる．元のデータは残る．ログインの処理は `initAuth()`，`login()`，`logout()`，`drawAccount()` にある．
+Googleログインを使う．接続先のURLと公開用のキーは `public/index.html` の `SB_URL` と `SB_KEY` に書く．ログインしなくても，再生やブラウザへの保存は使える．ブラウザのクリップは，ログイン後に一覧のボタンでアカウントへコピーできる．元のデータは残る．ログインの処理は `initAuth()`，`login()`，`logout()`，`drawAccount()` にある．アカウントの削除は `deleteAccount()` が行い，データベースの関数 `delete_own_account()` を呼ぶ．この関数は本人のアカウントだけを削除し，クリップも一緒に消える．
 
 | 設定する場所 | 項目 | 値 |
 |---|---|---|
@@ -115,7 +116,7 @@ flowchart LR
   DB --> exportClips
 ```
 
-再生位置の移動は必ず `seek()` を通す．クリップの変更は必ず `commit()` を通す．`commit()` は変更を順番に処理し，保存できた分だけを画面に反映する．失敗したときはエラーを表示する．`store` が今の保存先を表し，アカウントを読み込めていない間は保存を受け付けない．ほかの端末での変更は，ページを再読み込みすると反映される．
+再生位置の移動は必ず `seek()` を通す．連続再生は `playing` が状態を持ち，クリップの終わりで `playNext()` が次の選択中のクリップを開く．選択は保存せず，ページを開き直すと消える．クリップの変更は必ず `commit()` を通す．`commit()` は変更を順番に処理し，保存できた分だけを画面に反映する．失敗したときはエラーを表示する．`store` が今の保存先を表し，アカウントを読み込めていない間は保存を受け付けない．ほかの端末での変更は，ページを再読み込みすると反映される．
 
 ## データ形式
 

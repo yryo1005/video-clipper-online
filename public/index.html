@@ -7,7 +7,8 @@
 <title>YouTubeクリッパー</title>
 <meta name="description" content="YouTube動画の好きな範囲を指定して繰り返し再生し、クリップとして保存できるサイト">
 <style>
-:root{color-scheme:dark;--bg:#202124;--panel:#33353a;--field:#2a2c30;--line:#45484f;--ink:#e8e8e8;--mute:#a9adb7;--start:#4caf50;--end:#f44336;--act:#1976d2;--focus:#8ab4f8;--on:#4a6fa5}
+:root{color-scheme:dark;--bg:#202124;--panel:#33353a;--field:#2a2c30;--line:#45484f;--ink:#e8e8e8;--mute:#a9adb7;--start:#4caf50;--end:#f44336;--act:#1976d2;--focus:#8ab4f8;--on:#4a6fa5;--bar:28px}
+@media(pointer:coarse){:root{--bar:36px}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif}
@@ -22,8 +23,21 @@ header{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:
 h1{font-size:18px;margin:0;white-space:nowrap}
 header form{display:flex;gap:8px;flex:1;max-width:760px}
 header input{flex:1}
-#account{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:14px}
-#who{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+#helpOpen{margin-left:auto;font-size:14px}
+.narrow{display:none}
+#account{display:flex;gap:8px;align-items:center;font-size:14px}
+#help{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+#help::backdrop{background:#000a}
+#help>div{padding:16px 20px 20px}
+#help h2{font-size:18px;margin:0;flex:1}
+#help h3{font-size:16px;margin:16px 0 4px}
+#help p,#help ol,#help dl{margin:4px 0}
+#help ol{padding-left:1.6em}
+#help li{margin:8px 0}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
+#help dd{margin:0}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:inherit;background:var(--panel)}
+#who{color:var(--mute);background:none;border-color:transparent;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:16px 20px;max-width:1600px;margin:auto}
 #screen{position:relative;background:#000;aspect-ratio:16/9;max-height:calc(100vh - 440px);min-height:220px;width:100%}
 #screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -34,20 +48,20 @@ header input{flex:1}
 #pos{position:relative;height:26px;margin:0 10px;touch-action:none;cursor:pointer}
 #pos::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#3a3a3a}
 #knob{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#9aa0a6}
-#bar{position:relative;height:56px;margin:2px 10px 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#bar::before{content:"";position:absolute;left:0;right:0;top:25px;height:6px;border-radius:3px;background:#3a3a3a}
-#sel{position:absolute;top:2px;height:52px;background:#4caf508c}
-.h{position:absolute;top:2px;width:12px;height:52px;margin-left:-6px;border-radius:3px;cursor:ew-resize;touch-action:none}
+#bar{position:relative;height:var(--bar);margin:2px 10px 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bar::before{content:"";position:absolute;left:0;right:0;top:calc(var(--bar)/2 - 3px);height:6px;border-radius:3px;background:#3a3a3a}
+#sel{position:absolute;top:0;height:100%;background:#4caf508c}
+.h{position:absolute;top:0;width:12px;height:100%;margin-left:-6px;border-radius:3px;cursor:ew-resize;touch-action:none}
 #hs{background:var(--start)}#he{background:var(--end)}
-#head{position:absolute;top:2px;width:2px;height:52px;margin-left:-1px;background:#dcdcdc;pointer-events:none}
+#head{position:absolute;top:0;width:2px;height:100%;margin-left:-1px;background:#dcdcdc;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-#clock{font-variant-numeric:tabular-nums;min-width:11em}
+#clock{font-variant-numeric:tabular-nums;min-width:9em}
 .edge{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-.edge>div{border:1px solid var(--line);border-radius:8px;padding:10px}
-.edge .row:first-child{margin:0}
-.edge b{min-width:2.4em}
-.edge input{width:7.5em;font-variant-numeric:tabular-nums}
-.n button{flex:1;padding:6px 4px;color:#202124;border-color:transparent}
+.edge>div{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px}
+.edge input{width:6.4em;flex:none;padding:6px 8px;font-variant-numeric:tabular-nums}
+#setS,#setE{font-weight:700;padding:6px 10px}
+#setS{color:#7bd17f;border-color:var(--start)}#setE{color:#ff8a80;border-color:var(--end)}
+.n .minus,.n .plus{flex:1;padding:6px 2px;color:#202124;border-color:transparent}
 .n .minus{background:#aedff7}.n .plus{background:#f7b8b8}
 .save label{flex:1 1 220px}.save input{flex:1}
 input[type=range]{min-height:0;width:100px;padding:0;border:0;background:none;accent-color:#9aa0a6}
@@ -62,34 +76,63 @@ aside h2{font-size:16px;margin:0;flex:1}
 #list{background:#26282c;border:1px solid #3a3c42;border-radius:4px;padding:6px;overflow:auto;max-height:calc(100vh - 130px)}
 .item{display:flex;gap:4px;align-items:center;border-radius:4px}
 .item>button{background:none;border-color:transparent}
-.item>button:first-child{flex:1;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.item>.play{flex:1;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .item>.more{padding:4px 10px;color:var(--mute)}
-.item>input{flex:1;margin:4px}
-.folder>button:first-child{display:flex;gap:8px;align-items:center;font-weight:700;padding:6px 4px}
+.item>.rename{flex:1;margin:4px}
+.item>input[type=checkbox]{flex:none;margin:0 2px 0 4px}
+#search{width:100%;margin-bottom:8px;min-height:36px;padding:4px 10px}
+#playbar{display:flex;gap:6px;margin-bottom:8px}
+#playbar button{min-height:36px;padding:4px 10px;font-size:14px}
+#playAll{flex:1;white-space:normal}
+.folder>.play{display:flex;gap:8px;align-items:center;font-weight:700;padding:6px 4px}
 .folder img{width:80px;height:45px;object-fit:cover;flex:none;background:#000}
-.clip{margin-left:20px}
+.clip{margin-left:12px}
 .clip.on{background:var(--on)}
-.clip.on>button:first-child{font-weight:700}
+.clip.on>.play{font-weight:700}
 .clip small{display:block;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
 .clip.on small,.clip.on .more{color:var(--ink)}
-#menu{position:fixed;z-index:2;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:4px;display:grid;box-shadow:0 6px 24px #0008}
+#menu{position:fixed;width:max-content;max-width:calc(100vw - 8px);z-index:2;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:4px;display:grid;box-shadow:0 6px 24px #0008}
 #menu button{background:none;border-color:transparent;text-align:left}
 #menu button:hover,#menu button:focus-visible{background:var(--on)}
 .hint{color:var(--mute);font-size:14px}
-kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:inherit}
 footer{max-width:1600px;margin:auto;padding:4px 20px 24px;color:var(--mute);font-size:13px}
 footer a{color:var(--focus)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2f2f3;color:#1b1c20;padding:10px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px #0008}
 #toast button{background:none;border-color:#777;min-height:32px}
+/* PC：動画の高さを画面に合わせ、操作部分をスクロールなしで収める。一覧は中だけスクロールする */
+@media(min-width:901px){
+  body{display:flex;flex-direction:column;min-height:100vh}
+  header{padding:8px 20px}
+  .app{flex:1;width:100%;padding:12px 20px 4px}
+  main{display:flex;flex-direction:column}
+  #screen{flex:1 1 200px;min-height:200px;max-height:none;aspect-ratio:auto}
+  main .row,.edge{margin-top:8px}
+  .edge>div{padding:6px}
+  main button,main input:not([type=checkbox]):not([type=range]),main select{min-height:36px;padding-top:4px;padding-bottom:4px}
+  aside{display:flex;flex-direction:column;height:0;min-height:100%}
+  #list{max-height:none}
+  footer{width:100%;padding:4px 20px 8px;font-size:12px}
+}
+/* 小さめのPC画面では、操作部分をさらに詰める */
+@media(min-width:901px) and (max-width:1200px),(min-width:901px) and (max-height:720px){
+  .app{grid-template-columns:minmax(0,1fr) clamp(250px,25vw,340px);gap:16px;padding-top:8px}
+  main button,main input:not([type=checkbox]):not([type=range]),main select{min-height:32px;padding:2px 6px;font-size:14px}
+  main .row,.edge{margin-top:6px;font-size:14px}
+  .edge>div{padding:4px 6px}
+  .save label{flex-basis:150px}
+  #scale{margin-top:4px}
+}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);padding:12px}header{flex-wrap:wrap;padding:12px}header form{flex-basis:100%;order:1}#who{max-width:120px}#screen{max-height:none;min-height:0}#list{max-height:none}}
-@media(max-width:600px){#scale span:nth-child(even){display:none}.edge{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:15px}.wide{display:none}.narrow{display:inline}header{gap:8px}#helpOpen,#account button{font-size:13px;padding:4px 8px}#account{gap:6px}#who{max-width:60px;font-size:12px}#scale span:nth-child(even){display:none}.edge{gap:8px}.edge>div{gap:3px;padding:5px}.edge button,.edge input{font-size:13px;padding:4px}.edge input{width:5.9em}.edge .minus,.edge .plus{padding:4px 0}#setS,#setE{padding:4px 6px}}
+@media(max-width:1150px){.edge{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
   <h1>YouTubeクリッパー</h1>
   <form id="open"><input id="url" aria-label="YouTubeのURL" placeholder="YouTubeのURLを貼り付け" autocomplete="off"><button class="main">読み込む</button></form>
-  <div id="account" hidden><span id="who"></span><button id="login">Googleでログイン</button><button id="logout" hidden>ログアウト</button></div>
+  <button id="helpOpen" aria-label="使い方"><span class="wide">使い方</span><span class="narrow">？</span></button>
+  <div id="account" hidden><button id="who" hidden></button><button id="login">Googleでログイン</button><button id="logout" hidden>ログアウト</button></div>
 </header>
 <div class="app">
   <main>
@@ -106,29 +149,50 @@ footer a{color:var(--focus)}
         <label><input type="checkbox" id="loop" checked>範囲をループ</label>
         <label>速度 <select id="rate"></select></label>
         <label><span id="volIcon" aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="100" aria-label="音量"><span id="volText"></span></label>
-        <button id="reset">⟲ 範囲を全体に戻す</button>
+        <button id="reset">⟲ 全体に戻す</button>
       </div>
       <div class="edge">
-        <div><div class="row"><b style="color:var(--start)">開始</b><input id="ts" aria-label="開始時刻"><button id="setS">今の位置にする (I)</button></div><div class="row n" data-edge="s"></div></div>
-        <div><div class="row"><b style="color:var(--end)">終了</b><input id="te" aria-label="終了時刻"><button id="setE">今の位置にする (O)</button></div><div class="row n" data-edge="e"></div></div>
+        <div class="n" data-edge="s"><button id="setS" title="今の位置を開始にする">開始 (I)</button><input id="ts" aria-label="開始時刻"></div>
+        <div class="n" data-edge="e"><button id="setE" title="今の位置を終了にする">終了 (O)</button><input id="te" aria-label="終了時刻"></div>
       </div>
       <div class="row save">
         <label>動画名 <input id="vname" maxlength="300" autocomplete="off"></label>
         <label>クリップ名 <input id="name" maxlength="200" placeholder="空欄なら自動で番号" autocomplete="off"></label>
         <button id="over" hidden>上書き保存</button>
         <button id="save" class="main">クリップを保存</button>
-        <button id="next">この終了位置から次を作る</button>
       </div>
     </fieldset>
-    <p class="hint"><kbd>Space</kbd> 再生・停止　<kbd>I</kbd> 開始　<kbd>O</kbd> 終了　<kbd>←</kbd><kbd>→</kbd> 0.1秒移動（<kbd>Shift</kbd>で1秒）<br>緑の範囲バー：左クリックで今の位置を開始に、右クリックで終了にします。両端のつまみはドラッグでも動かせます。</p>
   </main>
   <aside>
     <div class="top"><h2>クリップ</h2><button id="export">書き出し</button><button id="import">読み込み</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="where" class="hint"></p>
+    <input type="search" id="search" aria-label="クリップを検索" placeholder="動画名・クリップ名で検索" autocomplete="off">
+    <div id="playbar" hidden><button id="playAll" class="main"></button><button id="uncheck">選択を解除</button></div>
     <div id="list"></div>
   </aside>
 </div>
 <footer>YouTubeクリッパーは、YouTube動画の好きな範囲を指定して繰り返し再生し、その範囲をクリップとして保存できるサイトです。動画の再生には YouTube API Services を使っています。本サイトを利用すると、<a href="https://www.youtube.com/t/terms" rel="noopener">YouTube利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したものとみなします。</footer>
+<dialog id="help" aria-labelledby="helpTitle"><div>
+  <div class="top"><h2 id="helpTitle">使い方</h2><button id="helpClose">閉じる</button></div>
+  <ol>
+    <li><b>動画を開く</b><br>YouTubeのURLを上の欄に貼り付けて「読み込む」を押します。</li>
+    <li><b>範囲を決める</b><br>始めたい所で「開始 (I)」、終わりたい所で「終了 (O)」を押します。今の再生位置が入り、その範囲が繰り返し再生されます。</li>
+    <li><b>細かく直す</b><br>「−0.1秒」などのボタンで調整します。時刻を直接入力したり、緑と赤のつまみを動かしたりもできます。</li>
+    <li><b>保存する</b><br>「クリップを保存」を押します。クリップ名は空欄なら自動で番号が付きます。保存すると、続きの範囲へ進みます。</li>
+    <li><b>もう一度見る</b><br>クリップの一覧から選ぶと、その範囲が再生されます。名前の変更や削除は「⋯」からできます。</li>
+    <li><b>続けて見る</b><br>一覧でクリップにチェックを入れ、「連続再生」を押すと、上から順に再生します。最後まで来ると最初に戻ります。「範囲をループ」をオフにすると、最後で止まります。</li>
+  </ol>
+  <h3>キーボードとマウス</h3>
+  <dl>
+    <dt><kbd>Space</kbd></dt><dd>再生・停止</dd>
+    <dt><kbd>I</kbd> / <kbd>O</kbd></dt><dd>今の位置を開始 / 終了にする</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0.1秒移動（<kbd>Shift</kbd> を押しながらで1秒）</dd>
+    <dt>範囲バー</dt><dd>左クリックで今の位置を開始に、右クリックで終了にする</dd>
+  </dl>
+  <h3>クリップの保存先</h3>
+  <p>ログインするとアカウントに保存され、ほかの端末でも見られます。ログインしない場合は、このブラウザの中だけに保存されます。「書き出し」でファイルに保存し、「読み込み」で戻すこともできます。</p>
+  <p>アカウントを削除するには、画面上部のメールアドレスを押して「アカウントを削除」を選びます。</p>
+</div></dialog>
 <div id="menu" hidden></div>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
 <script src="vendor/supabase-2.121.0.js"></script>
@@ -282,7 +346,7 @@ async function fetchClips() {
 /** ログインの状態に合わせて保存先を選び、クリップを読み込む。 @returns {Promise<void>} */
 async function openStore() {
   const owner = user?.id;
-  store = owner ? 'loading' : 'local'; cloud = []; active = null; $('name').value = '';
+  store = owner ? 'loading' : 'local'; cloud = []; active = null; playing = null; checked.clear(); $('name').value = '';
   draw(); drawList();
   if (!owner) return;
   let list = null;
@@ -346,7 +410,8 @@ function loadApi() {
     document.head.append(s);
   });
 }
-async function openVideo(id, clip = null) {
+async function openVideo(id, clip = null, inList = false) {
+  if (!inList) playing = null; // 自分で別のものを開いたら、連続再生をやめる
   if (location.protocol === 'file:') {
     toast('このファイルを直接開くとYouTubeが再生できません。start_clipper.py から開いてください');
     return;
@@ -374,12 +439,17 @@ async function openVideo(id, clip = null) {
       onReady() { ready = true; player.setVolume(db.vol); if (waiting) player.loadVideoById(waiting); waiting = null; },
       onStateChange(e) {
         if (e.data === YT.PlayerState.PLAYING) player.setPlaybackRate(db.rate);
-        if (e.data === YT.PlayerState.ENDED && dur && db.loop) { seek(start); player.playVideo(); }
+        if (e.data !== YT.PlayerState.ENDED || !dur) return;
+        // 次のクリップへ移動した直後に、前の終了の通知が遅れて届くことがある
+        if (playing && seeking) { seek(seeking.t); player.playVideo(); }
+        else if (playing) playNext();
+        else if (db.loop) { seek(start); player.playVideo(); }
       },
       onError(e) {
         toast({ 2: '動画のURLが正しくないようです', 100: 'この動画は削除されたか、非公開です',
           101: 'この動画は埋め込み再生が禁止されています', 150: 'この動画は埋め込み再生が禁止されています',
           153: 'YouTubeに再生を拒否されました。ページを開き直してください（エラー153）' }[e.data] || `再生できませんでした（エラー${e.data}）`);
+        if (playing) { playing.failed.add(playing.id); playNext(); }
       }
     }
   });
@@ -410,15 +480,51 @@ function tick() {
     if (Math.abs(t - seeking.t) > 0.7 && at < seeking.until) return;
     seeking = null; prev = t; prevAt = at;
   }
-  const playing = player.getPlayerState() === YT.PlayerState.PLAYING;
+  const moving = player.getPlayerState() === YT.PlayerState.PLAYING;
   const jumped = Math.abs(t - prev) > (at - prevAt) / 1000 * 2 + 1;
   // 終了位置を再生で通過したときだけ戻す（自分で範囲外へ移動したときは戻さない）
-  const crossed = playing && !jumped && prev < end && t >= end;
+  const crossed = moving && !jumped && prev < end && t >= end;
   prev = t; prevAt = at;
-  if (db.loop && crossed) seek(start);
+  if (crossed && playing) playNext();
+  else if (crossed && db.loop) seek(start);
   drawHead();
 }
 setInterval(tick, 40);
+
+/* ---------- 連続再生 ---------- */
+const checked = new Set(); // 一覧で選択したクリップのID
+let playing = null; // 連続再生中の { id: 今のクリップID, failed: 再生できなかったIDのSet }
+
+/** 一覧に並ぶ順で、ゴミ箱以外の全クリップを返す。 @returns {object[]} クリップの配列 */
+const inOrder = () => [...groupByVideo(live()).values()].flat();
+/** 連続再生の対象を、一覧の順で返す。 @returns {object[]} クリップの配列 */
+const playable = () => inOrder().filter(c => checked.has(c.id) && !playing?.failed.has(c.id));
+/** 選択したクリップの連続再生を、先頭から始める。 @returns {void} */
+function startList() {
+  playing = { id: null, failed: new Set() };
+  playNext();
+}
+/** 連続再生をやめる。再生中の動画は止めない。 @returns {void} */
+function stopList() { playing = null; drawPlaybar(); }
+/** 次の選択中のクリップを再生する。最後まで来たら、ループがオンなら先頭へ戻り、オフなら止める。 @returns {void} */
+function playNext() {
+  const order = inOrder(), targets = playable();
+  const at = order.findIndex(c => c.id === playing.id);
+  let next = targets.find(c => order.indexOf(c) > at);
+  if (!next && db.loop) next = targets[0];
+  if (!next) {
+    if (dur) player.pauseVideo();
+    return stopList();
+  }
+  playing.id = next.id;
+  openVideo(next.v, next, true);
+}
+/** 連続再生のボタンを描く。 @returns {void} */
+function drawPlaybar() {
+  const list = playable(), at = list.findIndex(c => c.id === playing?.id);
+  $('playbar').hidden = !list.length && !playing;
+  $('playAll').textContent = playing ? `■ 連続再生を停止（${at < 0 ? '－' : at + 1} / ${list.length}）` : `▶ 選択した${list.length}件を連続再生`;
+}
 
 /* ---------- 範囲 ---------- */
 const MIN = 0.1;
@@ -482,7 +588,7 @@ const opened = new Set(); // 開いているフォルダ（動画ID または 't
  * @returns {HTMLInputElement} 入力欄
  */
 function renameInput(value, max, onSave) {
-  const inp = el('input', { value, maxLength: max, ariaLabel: '新しい名前' });
+  const inp = el('input', { className: 'rename', value, maxLength: max, ariaLabel: '新しい名前' });
   let done = false;
   const finish = async ok => {
     if (done) return;
@@ -500,12 +606,14 @@ function renameInput(value, max, onSave) {
  * @param {string} className 行のクラス名
  * @param {HTMLElement} main 行の本体
  * @param {[string, () => void][]} items メニューの項目（文言と処理の組）
+ * @param {HTMLElement[]} before 行の先頭に置く要素
  * @returns {HTMLDivElement} 行
  */
-function menuRow(className, main, items) {
+function menuRow(className, main, items, before = []) {
+  main.classList.add('play');
   const more = el('button', { className: 'more', textContent: '⋯', ariaLabel: 'メニュー' });
-  more.onclick = () => { const r = more.getBoundingClientRect(); openMenu(r.right, r.bottom, items); };
-  const row = el('div', { className: 'item ' + className }, main, more);
+  more.onclick = () => { const r = more.getBoundingClientRect(); openMenu(r.right, r.bottom, items, true); };
+  const row = el('div', { className: 'item ' + className }, ...before, main, more);
   row.oncontextmenu = e => { e.preventDefault(); openMenu(e.clientX, e.clientY, items); };
   return row;
 }
@@ -515,13 +623,43 @@ function menuRow(className, main, items) {
  * @param {string} label 見出しの文言
  * @param {[string, () => void][]} items メニューの項目
  * @param {HTMLElement[]} icons 文言の前に置く要素
+ * @param {HTMLElement[]} before 行の先頭に置く要素
  * @returns {HTMLDivElement} 見出しの行
  */
-function folderRow(key, label, items, icons = []) {
-  const isOpen = opened.has(key);
+function folderRow(key, label, items, icons = [], before = []) {
+  const isOpen = opened.has(key) || !!searchWords().length;
   const head = el('button', { ariaExpanded: String(isOpen) }, isOpen ? '▾' : '▸', ...icons, el('span', { textContent: label }));
   head.onclick = () => { isOpen ? opened.delete(key) : opened.add(key); drawList(); };
-  return menuRow('folder', head, items);
+  return menuRow('folder', head, items, before);
+}
+/**
+ * クリップを選択するチェックボックスを作る。
+ * @param {string} key 描き直した後にフォーカスを戻すための名前
+ * @param {string[]} ids 対象のクリップID
+ * @param {string} label 読み上げ用の名前
+ * @returns {HTMLInputElement} チェックボックス
+ */
+function checkBox(key, ids, label) {
+  const count = ids.filter(id => checked.has(id)).length;
+  const box = el('input', { type: 'checkbox', checked: count === ids.length, indeterminate: count > 0 && count < ids.length, ariaLabel: label, title: '連続再生する' });
+  box.dataset.key = key;
+  box.onchange = () => { for (const id of ids) box.checked ? checked.add(id) : checked.delete(id); drawList(); };
+  return box;
+}
+/** 検索の言葉を、比べやすい形に分けて返す。 @returns {string[]} 言葉の配列 */
+const searchWords = () => plain($('search').value).split(/\s+/).filter(Boolean);
+/** 全角と半角、大文字と小文字の違いをなくす。 @param {string} text @returns {string} 文字列 */
+const plain = text => text.normalize('NFKC').toLowerCase();
+/** クリップを動画ごとにまとめる。新しく保存した動画が先、同じ動画の中は開始時刻の順。 @param {object[]} clips @returns {Map<string, object[]>} 動画IDとクリップ */
+function groupByVideo(clips) {
+  const groups = new Map();
+  for (const c of [...clips].sort((a, b) => b.at - a.at)) groups.has(c.v) ? groups.get(c.v).push(c) : groups.set(c.v, [c]);
+  for (const [v, list] of groups) {
+    const title = list[0].title; // 動画名は、いちばん新しいクリップのものを使う
+    list.sort((a, b) => a.s - b.s);
+    list.title = title; groups.set(v, list);
+  }
+  return groups;
 }
 /** クリップの範囲を表す文言を作る。 @param {object} c クリップ @returns {string} 文言 */
 const rangeText = c => `${fmt(c.s)} – ${fmt(c.e)}（${(c.e - c.s).toFixed(1)}秒）`;
@@ -536,24 +674,26 @@ function clipRow(c, editing) {
   const play = el('button', { onclick: () => openVideo(c.v, c) }, c.name, el('small', { textContent: rangeText(c) }));
   return menuRow('clip' + (c.id === active ? ' on' : ''), play, [
     ['✏ 名前を変更', () => drawList(c.id)],
-    ['🗑 ゴミ箱へ移動', () => trashClips([c.id], `「${c.name}」`)]]);
+    ['🗑 ゴミ箱へ移動', () => trashClips([c.id], `「${c.name}」`)]], [checkBox(c.id, [c.id], `「${c.name}」を選択`)]);
 }
 /**
  * 動画1本分のフォルダを一覧に加える。
  * @param {HTMLElement} box 一覧の要素
- * @param {object[]} clips 同じ動画のクリップ
+ * @param {object[]} clips 同じ動画の全クリップ（groupByVideo の値）
  * @param {string|null} editing 名前を変更中のクリップID または 'v:動画ID'
  * @returns {void}
  */
 function addFolder(box, clips, editing) {
-  const v = clips[0].v, name = clips[0].title;
+  const v = clips[0].v, name = clips.title, words = searchWords();
+  const shown = clips.filter(c => words.every(w => plain(name + ' ' + c.name).includes(w)));
+  if (!shown.length) return;
+  const count = shown.length === clips.length ? clips.length : `${shown.length} / ${clips.length}`;
   if (editing === 'v:' + v) box.append(el('div', { className: 'item folder' }, renameInput(name, 300, x => renameVideo(v, x))));
-  else box.append(folderRow(v, `${name} (${clips.length})`, [
+  else box.append(folderRow(v, `${name} (${count})`, [
     ['✏ 動画名を変更', () => drawList('v:' + v)],
     ['🗑 すべてゴミ箱へ移動', () => trashClips(clips.map(c => c.id), `「${name}」の${clips.length}件`)]],
-  [el('img', { src: `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`, alt: '', loading: 'lazy' })]));
-  if (!opened.has(v)) return;
-  box.append(...[...clips].sort((a, b) => a.s - b.s).map(c => clipRow(c, editing)));
+  [el('img', { src: `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`, alt: '', loading: 'lazy' })], [checkBox('v:' + v, shown.map(c => c.id), `「${name}」のクリップをすべて選択`)]));
+  if (opened.has(v) || words.length) box.append(...shown.map(c => clipRow(c, editing)));
 }
 /** ゴミ箱を一覧に加える。 @param {HTMLElement} box 一覧の要素 @returns {void} */
 function addTrash(box) {
@@ -580,11 +720,10 @@ function addTrash(box) {
  * @returns {void}
  */
 function drawList(editing = null) {
-  $('list').querySelector('input')?.blur(); // 編集中の名前を先に確定する（描画の途中で確定させない）
-  const box = $('list'), groups = new Map();
-  closeMenu();
+  $('list').querySelector('.rename')?.blur(); // 編集中の名前を先に確定する（描画の途中で確定させない）
+  const box = $('list'), groups = groupByVideo(live()), top = box.scrollTop, focus = document.activeElement?.dataset?.key;
+  closeMenu(); drawPlaybar();
   box.textContent = '';
-  for (const c of live().sort((a, b) => b.at - a.at)) groups.set(c.v, [...(groups.get(c.v) || []), c]);
   $('where').textContent = store === 'local' ? (sb ? '保存先：このブラウザ（ログインするとアカウントに保存できます）' : '保存先：このブラウザ') : '保存先：アカウント';
   if (store === 'loading') return box.append(el('p', { className: 'hint', textContent: '読み込み中…' }));
   if (store === 'error') return box.append(el('p', { className: 'hint', textContent: 'アカウントのクリップを読み込めませんでした。' }), el('button', { textContent: 'もう一度読み込む', onclick: openStore }));
@@ -592,8 +731,11 @@ function drawList(editing = null) {
   if (rest) box.append(el('button', { className: 'main', textContent: `このブラウザの${rest}件をアカウントへコピー`, onclick: copyToCloud }));
   if (!groups.size) box.append(el('p', { className: 'hint', textContent: '保存したクリップがここに並びます。' }));
   for (const clips of groups.values()) addFolder(box, clips, editing);
-  addTrash(box);
-  const inp = box.querySelector('input');
+  if (!searchWords().length) addTrash(box);
+  else if (groups.size && !box.querySelector('.folder')) box.append(el('p', { className: 'hint', textContent: '一致するクリップがありません。' }));
+  box.scrollTop = top; // 描き直しても、見ていた場所を保つ
+  if (focus) [...box.querySelectorAll('[data-key]')].find(x => x.dataset.key === focus)?.focus({ preventScroll: true });
+  const inp = box.querySelector('.rename');
   if (inp) { inp.focus(); inp.select(); }
 }
 
@@ -602,18 +744,20 @@ function drawList(editing = null) {
 function closeMenu() { $('menu').hidden = true; }
 /**
  * メニューを画面内に収まる位置へ開く。
- * @param {number} x 左端の位置（px）
+ * @param {number} x 左端（alignRight なら右端）の位置（px）
  * @param {number} y 上端の位置（px）
  * @param {[string, () => void][]} items 項目（文言と処理の組）
+ * @param {boolean} alignRight 右端を x に合わせるなら true
  * @returns {void}
  */
-function openMenu(x, y, items) {
+function openMenu(x, y, items, alignRight = false) {
   const box = $('menu');
   box.replaceChildren(...items.map(([textContent, run]) => el('button', { textContent, onclick: () => { closeMenu(); run(); } })));
   box.hidden = false;
-  box.style.left = Math.max(4, Math.min(x, innerWidth - box.offsetWidth - 4)) + 'px';
-  box.style.top = Math.max(4, Math.min(y, innerHeight - box.offsetHeight - 4)) + 'px';
-  box.firstChild.focus();
+  const view = document.documentElement, left = alignRight ? x - box.offsetWidth : x;
+  box.style.left = Math.max(4, Math.min(left, view.clientWidth - box.offsetWidth - 4)) + 'px';
+  box.style.top = Math.max(4, Math.min(y, view.clientHeight - box.offsetHeight - 4)) + 'px';
+  box.firstChild.focus({ preventScroll: true });
 }
 addEventListener('pointerdown', e => { if (!$('menu').contains(e.target)) closeMenu(); });
 addEventListener('scroll', closeMenu, true);
@@ -653,6 +797,7 @@ async function saveNow() {
   const c = { id: newId(), v: vid, title, name, s: start, e: end, at: Date.now() };
   const added = await commit({ add: [c] });
   if (!added) return;
+  playing = null; $('search').value = ''; // 保存したクリップが一覧に見えるようにする
   opened.add(c.v);
   toast(`「${name}」を保存しました`);
   // 保存を待つ間に範囲や動画が変わっていたら、その操作を優先する
@@ -805,6 +950,7 @@ let sb = null, user = null;
 function drawAccount() {
   $('account').hidden = !sb;
   $('who').textContent = $('who').title = user?.email || '';
+  $('who').hidden = !user;
   $('login').hidden = !!user;
   $('logout').hidden = !user;
 }
@@ -853,7 +999,26 @@ async function logout() {
   toast(error ? 'ログアウトできませんでした。もう一度お試しください' : 'ログアウトしました');
 }
 
+/** 確認してから、アカウントと保存した全クリップを削除する。 @returns {Promise<void>} */
+async function deleteAccount() {
+  const answer = prompt(`${user.email} のアカウントと、保存したすべてのクリップを削除します。元に戻せません。\n残したいクリップは、先に「書き出し」で保存してください。\n\n削除する場合は「削除」と入力してください。`);
+  if (answer === null) return;
+  if (answer.trim() !== '削除') return toast('入力が違うため、削除しませんでした');
+  await queue;
+  try { await run(sb.rpc('delete_own_account')); }
+  catch { return toast('アカウントを削除できませんでした。通信を確認して、もう一度お試しください'); }
+  await sb.auth.signOut({ scope: 'local' });
+  toast('アカウントを削除しました');
+}
+
 /* ---------- 操作 ---------- */
+$('who').onclick = () => { const r = $('who').getBoundingClientRect(); openMenu(r.right, r.bottom, [['アカウントを削除', deleteAccount]], true); };
+$('search').oninput = () => drawList();
+$('playAll').onclick = () => playing ? stopList() : startList();
+$('uncheck').onclick = () => { checked.clear(); playing = null; drawList(); };
+$('helpOpen').onclick = () => $('help').showModal();
+$('helpClose').onclick = () => $('help').close();
+$('help').onclick = e => { if (e.target === $('help')) $('help').close(); }; // 枠の外を押したら閉じる
 $('login').onclick = login;
 $('logout').onclick = logout;
 $('open').onsubmit = e => {
@@ -869,7 +1034,6 @@ $('setE').onclick = () => setEnd(now());
 $('reset').onclick = () => { start = 0; end = dur; draw(); };
 $('save').onclick = saveClip;
 $('over').onclick = overwrite;
-$('next').onclick = () => end > dur - 0.5 ? toast('動画の最後まで来ています') : nextRange();
 $('export').onclick = exportClips;
 $('import').onclick = () => $('file').click();
 $('file').onchange = () => { const f = $('file').files[0]; $('file').value = ''; if (f) importFile(f); };
@@ -941,6 +1105,7 @@ $('bar').oncontextmenu = e => { e.preventDefault(); if (dur && !drag) setEnd(now
 
 addEventListener('keydown', e => {
   if (e.key === 'Escape') closeMenu();
+  if ($('help').open) return; // 使い方を読んでいる間は、動画を操作しない
   if (!dur || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const t = e.target;
   if (t.matches?.('input:not([type=checkbox]),select')) return;

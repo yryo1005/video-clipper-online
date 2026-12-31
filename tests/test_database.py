@@ -120,3 +120,18 @@ def test_deleting_user_deletes_clips(env, api, users):
     key = env["SERVICE_ROLE_KEY"]
     assert call("DELETE", f"{env['API_URL']}/auth/v1/admin/users/{users[0]['id']}", key, key)[0] == 200
     assert api("GET", users[0]) == (200, [])
+
+
+def test_delete_own_account(env, api, users):
+    """本人だけが自分のアカウントを削除でき，クリップも消える．未ログインでは実行できない．"""
+    a, b = users
+    for u in users:
+        api("POST", u, body=row())
+    url, key = env["REST_URL"].rstrip("/") + "/rpc/delete_own_account", env["PUBLISHABLE_KEY"]
+    assert call("POST", url, key, body={})[0] == 401
+    assert call("POST", url, key, a["token"], {})[0] == 204
+    admin = env["SERVICE_ROLE_KEY"]
+    assert call("GET", f"{env['API_URL']}/auth/v1/admin/users/{a['id']}", admin, admin)[0] == 404
+    assert api("GET", a) == (200, [])
+    assert api("POST", a, body=row())[0] == 409  # 残った通行証では保存できない
+    assert len(api("GET", b)[1]) == 1

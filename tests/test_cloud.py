@@ -69,7 +69,7 @@ def test_full_flow(page, net, api, users):
     assert page.input_value("#ts") == "0:05.00"
     assert stored(page)["clips"] == []
 
-    page.click(".clip button:first-child")
+    page.click(".clip .play")
     page.fill("#name", "<i>改名")
     page.fill("#te", "4")
     page.press("#te", "Enter")
@@ -81,7 +81,7 @@ def test_full_flow(page, net, api, users):
     page.click("text=✏ 名前を変更")
     page.keyboard.type("b")
     page.keyboard.press("Enter")
-    page.wait_for_selector(".clip.on button:first-child:has-text('b')")
+    page.wait_for_selector(".clip.on .play:has-text('b')")
     assert rows(api, users[0])[0]["name"] == "b"
 
     page.click(".clip .more")
@@ -206,3 +206,37 @@ def test_import_into_account(page, net, api, users):
     assert import_json(page, {"clips": [clip()]}) == "1件を追加しました"
     assert "登録済みの1件" in import_json(page, {"clips": [clip()]})
     assert len(rows(api, users[0])) == 1
+
+
+def test_delete_account(page, net, api, users):
+    """「削除」と入力したときだけ削除し，失敗したら知らせる．ブラウザ内のクリップは残る．"""
+    seed(page, [clip()])
+    api("POST", users[0], body=row(video_title="Aの動画"))
+    login(page, users[0])
+    answers = [None, "はい", "削除", "削除"]
+
+    def answer(dialog):
+        """引数: Dialog．戻り値: None．"""
+        text = answers.pop(0)
+        dialog.dismiss() if text is None else dialog.accept(text)
+
+    def press():
+        """メニューから削除を選ぶ．戻り値: None．"""
+        page.click("#who")
+        page.click("text=アカウントを削除 >> visible=true")
+
+    page.on("dialog", answer)
+    press()
+    press()
+    toast(page, "削除しませんでした")
+    net["fail"] = "offline"
+    press()
+    toast(page, "削除できませんでした")
+    assert page.is_visible("#logout") and len(rows(api, users[0])) == 1
+    net["fail"] = None
+    press()
+    toast(page, "アカウントを削除しました")
+    page.wait_for_selector("text=保存先：このブラウザ")
+    assert rows(api, users[0]) == [] and stored(page)["clips"] == [clip()]
+    page.reload()
+    page.wait_for_selector("#login:not([hidden])")
